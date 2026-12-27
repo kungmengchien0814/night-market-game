@@ -1,6 +1,6 @@
 
 // ============================================================
-// 17. 操作：手機雙搖桿、電腦鍵盤滑鼠，都轉成同一組指令
+// 18. 操作：手機雙搖桿、電腦鍵盤滑鼠，都轉成同一組指令
 // ============================================================
 class Input {
   constructor(layer) {
@@ -29,7 +29,7 @@ class Input {
     // 搖桿跟著手指落點走，不用低頭找
     const [cx, cy, r] = this.center(k), float = k !== 'S' && hyp(x - cx, y - cy) > r * .55;
     const bx = float ? clamp(x, r + 4, innerWidth - r - 4) : cx, by = float ? clamp(y, r + 4, innerHeight - r - 4) : cy;
-    this.sticks[k] = { id: e.pointerId, bx, by, ox: bx - cx, oy: by - cy, dx: 0, dy: 0, r: Math.min(56, r), t: performance.now(), moved: false }; this.move(e);
+    this.sticks[k] = { id: e.pointerId, bx, by, ox: bx - cx, oy: by - cy, dx: 0, dy: 0, r: r > 70 ? 66 : Math.min(56, r), t: performance.now(), moved: false }; this.move(e);
   }
   move(e) {
     if (e.pointerType === 'mouse') { this.mouse = [e.clientX, e.clientY]; if (hyp(e.movementX || 0, e.movementY || 0) > 2) this.setTouch(false); return; }
@@ -44,7 +44,7 @@ class Input {
       const s = this.sticks[k]; if (s.id !== e.pointerId) continue; delete this.sticks[k]; this.draw(k, null);
       if (k === 'L' || cancel || !this.on) continue;
       const a = this.vec(s, k === 'S'), out = a || (s.moved ? null : { auto: true });       // 沒拖就放開＝自動瞄準；拖回中心＝取消
-      if (out) { if (k === 'S') this.super = out; else { this.fire = out; this.fire.age = 0; } this.used[k] = true; }
+      if (out) { if (k === 'S') this.super = out; else { this.fire = out; this.fire.age = 0; } this.used[k] = true; if (a) this.used.aim = true; }
     }
   }
   vec(s, isSuper) { const m = hyp(s.dx, s.dy) / s.r; return m < .28 ? null : { ang: Math.atan2(s.dy, s.dx), k: Math.min(1, (m - .2) / .8), isSuper }; }

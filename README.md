@@ -19,8 +19,11 @@
 | 最後一攤 | 8 人混戰 | 吃辣椒變強、躲油煙，撐到最後 | 午夜停車場、河濱草地、老市場 |
 
 - **排位賽**：路邊攤 → 推車攤 → 固定攤 → 人氣攤 → 排隊名店 → 夜市傳說。模式和地圖輪流抽，段位越高電腦越強。
+- **集點卡**：打完一局蓋 1 點，贏了多 1 點，全隊最佳或第一名再多 1 點。每個角色蓋到 5、12、20 點會解鎖新口味，只換外觀，強度一樣。
+- **試吃區**：找練習凳試打，八個角色都能換。第一次玩會一步一步帶。
+- **全螢幕和離線**：在手機或平板的瀏覽器按「分享」→「加入主畫面」，從主畫面打開就是全螢幕，沒網路也能玩。iPhone 和 iPad 會把主畫面和 Safari 的紀錄分開存，段位和集點會從頭算。
 
-隊友和對手都是電腦。段位、勝場和設定只存在自己這台裝置的瀏覽器裡，換裝置或清除網站資料就會重來。
+隊友和對手都是電腦。段位、集點卡和設定只存在自己這台裝置的瀏覽器裡，換裝置或清除網站資料就會重來。
 
 ## 操作
 
@@ -33,7 +36,9 @@
 
 ## 想自己改
 
-網站只用到 `index.html`、`cover.jpg` 和 `icon.png`。程式原始碼在 `src/`，改完執行一次就會重新產生 `index.html`：
+遊戲本身是 `index.html` 加上 `fonts/` 裡的兩個字型檔。`sw.js` 負責離線，`manifest.json` 和 `icon*.png` 是加到主畫面用的，`cover.jpg` 是分享連結時的預覽圖。
+
+程式原始碼在 `src/`，改完執行一次就會重新產生 `index.html`：
 
 ```bash
 node build.mjs
@@ -46,7 +51,11 @@ node build.mjs
 | 電腦的反應和準度 | `src/sim.js` 的 `LEVELS`、`src/rank.js` |
 | 段位名稱、加減分 | `src/rank.js` |
 | 角色造型 | `src/heroes3d.js` |
+| 角色口味、集點規則 | `src/flavors.js` |
+| 試吃區的教學步驟 | `src/main.js` 的 `LESSONS` |
 | 畫面文字和樣式 | `src/template.html`、`src/style.css` |
+
+字型檔只留了遊戲裡會出現的字，所以很小。加了新的文字之後，如果 `node build.mjs` 說「字型裡沒有這些字」，照它的提示執行 `python3 tools/fonts.py` 就會補上。
 
 改完可以先跑這兩個檢查（需要 Node.js）：
 
@@ -58,6 +67,6 @@ node test/tour.mjs all 20   # 讓電腦互打，看勝率平不平均
 ## 使用的開源資源
 
 - [three.js](https://threejs.org/)（MIT）
-- 字型：[Chiron GoRound TC](https://fonts.google.com/specimen/Chiron+GoRound+TC)、[WDXL Lubrifont TC](https://fonts.google.com/specimen/WDXL+Lubrifont+TC)（SIL OFL 1.1），從 Google Fonts 載入
+- 字型：[Chiron GoRound TC](https://fonts.google.com/specimen/Chiron+GoRound+TC)、[WDXL Lubrifont TC](https://fonts.google.com/specimen/WDXL+Lubrifont+TC)（SIL OFL 1.1），`fonts/` 裡是只留遊戲用字的縮小版，授權全文在 `fonts/OFL.txt`
 
 角色、地圖、音效和配樂都是這個遊戲自己做的，沒有用到外部素材。

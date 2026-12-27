@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>夜市搶攤</title>
 <meta name="description" content="台灣夜市主題的對戰小遊戲：8 個小吃角色、4 種模式、12 張地圖，還有排位賽，手機和電腦都能玩。">
 <meta property="og:type" content="website">
@@ -13,11 +13,16 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#173a40">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23d9362b'/%3E%3Ccircle cx='32' cy='32' r='21' fill='%23ffd23f' stroke='%231c2230' stroke-width='5'/%3E%3Cpath d='M32 21l11 11-11 11-11-11z' fill='%23e79a10'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-title" content="夜市搶攤">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;700;900&family=WDXL+Lubrifont+TC&display=swap">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js" crossorigin>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.core.min.js" crossorigin>
+<link rel="preload" href="fonts/round.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/sign.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /*CSS*/
 </style>
@@ -30,19 +35,20 @@
 
   <!-- 對戰介面 -->
   <div id="hud" hidden>
-    <div id="ouch"></div>
+    <div id="ouch"></div><div id="low" hidden></div>
     <div id="score">
       <div class="side t0" id="s0"><small>我方</small><b>0</b><p><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><s></s></p></div>
       <div id="clock">3:00</div>
       <div class="side t1" id="s1"><b>0</b><small>敵方</small><p><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><s></s></p></div>
     </div>
-    <button id="pause" aria-label="暫停"><svg viewBox="0 0 20 20"><rect x="3" y="2" width="5" height="16" rx="1.5"/><rect x="12" y="2" width="5" height="16" rx="1.5"/></svg></button>
+    <button id="pause" aria-label="暫停"><svg viewBox="0 0 20 20"><rect x="3" y="2" width="5" height="16" rx="1.5"/><rect x="12" y="2" width="5" height="16" rx="1.5"/></svg><span>離開</span></button>
+    <div id="coach" hidden><div role="status"><b></b><small></small><i></i></div><div id="line" role="radiogroup" aria-label="換角色"></div><button id="fight">去開戰</button></div>
     <canvas id="mini" width="100" height="140" hidden></canvas>
     <div id="count" hidden><b>15</b><span></span></div>
     <div id="toast" role="status"></div>
     <div id="arrow" hidden><svg viewBox="0 0 40 40"><path d="M36 20 14 7v26z"/></svg><b></b></div>
     <div id="dead" hidden><span></span><b>3</b></div>
-    <div id="big"></div>
+    <div id="big"></div><div id="combo"></div>
     <div class="stick" id="stickL"><i></i></div>
     <div class="stick" id="stickR"><i><svg viewBox="0 0 30 30" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="15" cy="15" r="8"/><path d="M15 2v7M15 21v7M2 15h7M21 15h7"/></svg><svg class="foot" viewBox="0 0 30 30"><circle cx="18.5" cy="11.5" r="8" fill="#d2a78d" stroke="#1c2230" stroke-width="2.6"/><path d="M3 26l6-6M3 18l4-4M11 27l4-4" stroke="#1c2230" stroke-width="2.8" stroke-linecap="round"/></svg></i></div>
     <div class="stick" id="stickS"><i><svg viewBox="0 0 30 30" fill="#1c2230"><path d="M17 2 6 17h7l-2 11 13-17h-8z"/></svg></i></div>
@@ -57,6 +63,7 @@
       <button class="ico" data-toggle="sfx" aria-label="音效"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5z" fill="#fff6e0"/><path class="o" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="x" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
       <button class="ico" data-toggle="music" aria-label="音樂"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5" fill="#fff6e0"/><circle cx="16.5" cy="15" r="2.5" fill="#fff6e0"/><path class="x" d="M3 3l18 18"/></svg></button>
     </div>
+    <div id="taste"><p></p><div role="radiogroup" aria-label="口味"></div></div>
     <div id="order">
     <div id="tabs" role="tablist" aria-label="玩法">
       <button role="tab" data-id="free"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2230" stroke-linecap="round"><path d="M4.5 3.5 20 20M19.5 3.5 4 20" stroke-width="5.4"/><path d="M4.5 3.5 20 20" stroke="#ffd23f" stroke-width="2.4"/><path d="M19.5 3.5 4 20" stroke="#e23b2e" stroke-width="2.4"/></svg>自由對戰</button>
@@ -80,7 +87,7 @@
         <div class="rank" id="rankNow"></div>
         <div id="next"><canvas></canvas><div><b></b><p></p></div></div>
       </div>
-      <button class="go" id="go" disabled>擺攤中…</button>
+      <div id="foot"><button id="try"><small>練習場</small><small class="new">第一次玩？</small><b>試吃</b></button><button class="go" id="go" disabled>擺攤中…</button></div>
     </div>
     </div>
   </div>
@@ -103,12 +110,13 @@
       <li>打中敵人會累積大招，集滿就按黃色按鈕放出來。</li>
       <li>躲進白色蒸氣，敵人就看不到你；一出手就會曝光。</li>
       <li>三秒沒打架會自動回血，血少了先躲一下。</li>
-      <li>塑膠籃擋得住子彈，但是會被某些大招撞破；餐車打不破。</li>
-      <li>四種模式的規則寫在「換場地」裡。</li>
-      <li>排位賽會自動抽模式和地圖，贏了加分升段位，段位越高電腦越強。中途離開算輸。</li>
+      <li>塑膠籃擋得住子彈，有些大招撞得破；餐車打不破。</li>
+      <li>每局打完會蓋集點卡，集到 5、12、20 點解鎖新口味，強度一樣。</li>
+      <li>排位賽自動抽模式和地圖，段位越高電腦越強，中途離開算輸。</li>
     </ol>
     <p><b>手機</b>：左邊拖曳移動。右邊點一下自動瞄準，拖曳再放開可以自己瞄，拖回中心就取消。</p>
     <p><b>電腦</b>：WASD 移動，滑鼠左鍵攻擊，空白鍵或右鍵放大招，P 暫停。</p>
+    <p id="pin" hidden><b>想全螢幕玩</b>：在瀏覽器的「分享」選單按「加入主畫面」，從主畫面打開就是全螢幕，沒網路也能玩。iPhone 和 iPad 會把兩邊的紀錄分開存，段位和集點會從頭算。</p>
     <button class="go" id="howOk">知道了</button>
   </div></div>
 
@@ -123,7 +131,7 @@
     <h2 id="overT"></h2><p id="overS"></p>
     <div class="rank" id="rankUp" hidden></div>
     <table id="bill"></table>
-    <p id="wins"></p>
+    <div id="card"></div>
     <button class="go" id="again">再來一局</button>
     <div class="two"><button id="home" style="grid-column:1/-1">換角色</button></div>
   </div></div>

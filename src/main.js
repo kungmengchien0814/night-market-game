@@ -1,6 +1,6 @@
 
 // ============================================================
-// 18. 流程：點菜單（選角、選場地、排位）→ 布簾 → 倒數 → 對戰 → 結帳單
+// 19. 流程：點菜單（選角、選場地、排位）→ 布簾 → 倒數 → 對戰 → 結帳單
 // ============================================================
 const STEP = 1 / 60, touchUI = matchMedia('(pointer: coarse)').matches, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 document.body.classList.toggle('touch', touchUI);
@@ -10,12 +10,20 @@ const remember = o => { Object.assign(memo, o); try { localStorage.setItem('yesh
 const sound = new Sound(); sound.sfxOn = memo.sfx !== false; sound.musicOn = memo.music !== false;
 const stage = (() => { try { return new Stage($('gl')); } catch (e) { $('go').textContent = '這個瀏覽器開不了 3D 畫面'; throw e; } })();
 const input = new Input($('pad'));
-const FACES = stage.thumbs(), faces = (ids, team) => ids.map(h => `<img src="${FACES[h][team]}" alt="${HEROES[h].name}">`).join('');
+// 大頭照：用到才拍，拍過就留著。list 是 [角色, 隊伍, 口味]
+const Faces = {
+  done: {}, need(list) { const todo = list.filter(k => !this.done[k]); if (todo.length) stage.thumbs(todo).forEach((url, i) => { this.done[todo[i]] = url; }); },
+  get(h, t = 0, f = 0) { const k = [h, t, f]; this.need([k]); return this.done[k]; },
+  row(L) { this.need(L.map(r => [r.hero, r.team ? 1 : 0, r.flavor || 0])); return L.map(r => `<img src="${this.get(r.hero, r.team ? 1 : 0, r.flavor || 0)}" alt="${HEROES[r.hero].name}">`).join(''); }
+};
+// 集點卡與穿哪個口味
+const cards = memo.cards && typeof memo.cards === 'object' ? memo.cards : {}, wear = memo.wear && typeof memo.wear === 'object' ? memo.wear : {};
+const stampsOf = h => clamp(cards[h] | 0, 0, CARD), wearOf = h => { const f = wear[h] | 0; return f > 0 && f < openFlavors(stampsOf(h)) ? f : 0; };
 let mode = 'menu', paused = false, sim = null, me = null, acc = 0, last = performance.now(), intro = 0, stop = 0, ending = 0, covered = false;
 let hero = HERO_IDS.includes(memo.hero) ? memo.hero : 'boba', level = LEVELS[memo.level] ? memo.level : 'easy', tab = memo.tab === 'rank' ? 'rank' : 'free';
 let game = MODES[memo.mode] ? memo.mode : 'token', spot = (memo.maps ||= {})[game] || 'any';       // 自由對戰選的模式與地圖；any 是隨機
 const rank = loadRank(memo.rank);
-let ranked = false, tally = null, rankNote = '';                      // 這一局是不是排位、打完的加減分、要提醒的話
+let ranked = false, tally = null, rankNote = '', drill = false, stamped = null, look = 0;                      // 這一局是不是排位、打完的加減分、要提醒的話
 const LEVEL_NAME = { easy: '小辣', normal: '中辣', hard: '大辣' };
 
 // ---- 小地圖：選單縮圖、排位預告、最後一攤的小地圖都用這個畫 ----
@@ -48,6 +56,9 @@ const hud = {
     const el = nums[numI++ % nums.length], jx = (Math.random() - .5) * 34; el.textContent = txt; el.className = 'num ' + cls; const T = (dy, s) => `translate(${x + jx}px,${y + dy}px) translate(-50%,-50%) scale(${s})`;
     el.getAnimations().forEach(a => a.cancel()); el.animate([{ transform: T(0, .5), opacity: 1 }, { transform: T(-20, cls === 'ko' ? 1.5 : 1.2), opacity: 1, offset: .2 }, { transform: T(-32, 1), opacity: 1, offset: .65 }, { transform: T(-46, .9), opacity: 0 }], { duration: cls === 'ko' ? 1100 : 720, easing: 'ease-out', fill: 'forwards' });
   },
+  combo(n) { const el = $('combo'); el.textContent = ['', '', '買一送一！', '加量不加價！', '全場大賣！'][Math.min(n, 4)]; el.dataset.n = Math.min(n, 4); el.getAnimations().forEach(a => a.cancel()); el.animate([{ opacity: 0, transform: 'translateX(-50%) rotate(-9deg) scale(2.1)' }, { opacity: 1, transform: 'translateX(-50%) rotate(-4deg) scale(1)', offset: .14 }, { opacity: 1, transform: 'translateX(-50%) rotate(-4deg) scale(1)', offset: .78 }, { opacity: 0, transform: 'translateX(-50%) rotate(-4deg) scale(.9)' }], { duration: 1700, fill: 'forwards' }); },
+  // 快倒下時畫面邊緣發紅、有心跳聲
+  danger(dt) { const on = mode === 'play' && me.alive && me.hp < me.max * .3; if (this._d !== on) { this._d = on; $('low').hidden = !on; this._beat = .15; } if (on && (this._beat -= dt) <= 0) { this._beat = .95; sound.play('beat'); } },
   hurt() { $('ouch').animate([{ opacity: .8 }, { opacity: 0 }], 320); },
   freeze(t) { stop = Math.max(stop, t); },
   toast(txt, cls = '', ms = 2200) { const el = $('toast'); el.textContent = txt; el.className = cls; el.getAnimations().forEach(a => a.cancel()); el.animate([{ opacity: 0, transform: 'translate(-50%,-14px)' }, { opacity: 1, transform: 'translate(-50%,0)', offset: .1 }, { opacity: 1, transform: 'translate(-50%,0)', offset: .85 }, { opacity: 0, transform: 'translate(-50%,-6px)' }], { duration: ms, fill: 'forwards' }); },
@@ -67,7 +78,7 @@ const hud = {
   },
   clock() { const t = Math.max(0, Math.ceil((sim.safe ? 123 : sim.rule.time) - sim.time)), s = sim.overtime ? '加時' : `${t / 60 | 0}:${String(t % 60).padStart(2, '0')}`; if (this._c !== s) { this._c = s; $('clock').textContent = s; $('clock').classList.toggle('hot', t <= 20); } },
   superBar() { const q = Math.round(me.super * 40) / 40; if (this._s !== q) { this._s = q; $('stickS').style.setProperty('--q', q); $('stickS').classList.toggle('ready', q >= 1); } },
-  superReady() { $('stickS').animate([{ scale: 1.35 }, { scale: 1 }], 320); if (!memo.superTip) { remember({ superTip: 1 }); this.toast(input.touch ? '大招好了！點黃色按鈕' : '大招好了！按空白鍵', 'warn'); } },
+  superReady() { $('stickS').animate([{ scale: 1.35 }, { scale: 1 }], 320); if (!memo.superTip && !drill) { remember({ superTip: 1 }); this.toast(input.touch ? '大招好了！點黃色按鈕' : '大招好了！按空白鍵', 'warn'); } },
   // 貢丸足球
   goal(e, u) { const s = sim.score; if (sim.phase === 'play') big(e.team === 0 ? '進球！' : '被進球…', e.team === 0 ? 'win' : 'lose'); this.toast(`${u ? (u === me ? '你' : u.h.name) + (e.own ? '踢進自家湯鍋' : '踢進了') + '，' : ''}${s[0]} 比 ${s[1]}`, e.team === 0 ? 'ally' : 'foe', 2000); input.reset(); },
   kickoff() { big('開踢！'); },
@@ -88,10 +99,11 @@ const hud = {
     if (sim.ball) { const b = sim.ball; kind = 'ball'; if (!b.sunk && !sim.holds(me)) f = b; }
     else if (sim.spots) { kind = 'spot'; if (me.alive) for (const s of sim.spots) { const d = hyp(s.x - me.x, s.y - me.y) + (s.own === 0 ? 8 : 0); if (!f || d < f.d) f = { x: s.x, y: s.y, d }; } }
     else if (sim.safe) { kind = 'spot'; if (me.alive && sim.time > 15) { const s = sim.safeAt(sim.time + 2.5); if (!sim.inSafe(me.x, me.y, s)) f = { x: clamp(me.x, Math.min(W / 2, s.l + 1.5), Math.max(W / 2, s.r - 1.5)), y: clamp(me.y, Math.min(H / 2, s.t + 1.5), Math.max(H / 2, s.b - 1.5)) }; } }
+    else if (drill) { kind = 'spot'; const at = LESSONS[coach.i]?.at; if (at) f = { x: DRILL[at][0], y: DRILL[at][1] }; }
     else if (sim.count.team === 1 && me.alive) for (const u of sim.units) if (u.team === 1 && u.alive && u.tokens && sim.sees(0, u) && (!f || u.tokens > f.tokens)) f = u;
     if (this._k !== kind) { this._k = kind; el.className = kind; }
     const [x, y] = f ? stage.screen(wx(f.x), .6, wz(f.y)) : [0, 0], w = stage.w, h = stage.h, top = sim.safe && w < h ? 200 : 88, bot = w < h ? h - 250 : h - 30; el.hidden = !f || (x > 12 && x < w - 12 && y > 58 && y < bot); if (el.hidden) return;
-    const px = clamp(x, 34, w - 34), py = clamp(y, top, bot), a = Math.atan2(y - py || y - h / 2, x - px || (x - w / 2) * .02); el.style.transform = `translate(${px}px,${py}px)`; el.firstElementChild.style.transform = `rotate(${a}rad)`; el.lastElementChild.textContent = kind ? '' : f.tokens;
+    const e = 34 + (this.edge || 0), px = clamp(x, e, w - e), py = clamp(y, top, bot), a = Math.atan2(y - py || (y - h / 2) * .02, x - px || (x - w / 2) * .02); el.style.transform = `translate(${px}px,${py}px)`; el.firstElementChild.style.transform = `rotate(${a}rad)`; el.lastElementChild.textContent = kind ? '' : f.tokens;
   },
   dead(by) { if (!sim.rule.respawn) return; $('dead').hidden = false; $('dead').querySelector('span').textContent = by ? `被${by.h.name}打倒了` : '被打倒了'; },
   alive() { $('dead').hidden = true; }
@@ -112,25 +124,58 @@ async function curtain(title, note, fn) {
 const MIX = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // 自由對戰：隊友和對手每局重抽；地圖選隨機就從這個模式裡抽一張
 let lastMap = '';
-function freeMatch() { const L = MAPS[game], pick = L.find(m => m.id === spot) || MIX(L.length > 1 ? L.filter(m => m.id !== lastMap) : L)[0]; return { mode: game, map: pick.id, pals: MIX(HERO_IDS).slice(0, 3), foes: MIX(HERO_IDS).slice(0, 3) }; }
-function launch() { if (curtain.on) return; sound.unlock(); sound.play('ui'); const cfg = tab === 'rank' ? rank.next : freeMatch(), map = mapById(cfg.map); curtain(MODES[cfg.mode].name, `${tab === 'rank' ? '排位賽・' : ''}${map.name}`, () => startMatch(cfg)); }
+function freeMatch() { const L = MAPS[game], pick = L.find(m => m.id === spot) || MIX(L.length > 1 ? L.filter(m => m.id !== lastMap) : L)[0]; return { mode: game, map: pick.id, pals: MIX(HERO_IDS).slice(0, 3), foes: MIX(HERO_IDS).slice(0, 3), tastes: rollTastes() }; }
+function launch() { if (curtain.on) return; sound.unlock(); sound.play('ui'); $('placeBox').hidden = $('howBox').hidden = true; const cfg = tab === 'rank' ? rank.next : freeMatch(), map = mapById(cfg.map); curtain(MODES[cfg.mode].name, `${tab === 'rank' ? '排位賽・' : ''}${map.name}`, () => startMatch(cfg)); }
 function startMatch(cfg = tab === 'rank' ? rank.next : freeMatch()) {
   ranked = tab === 'rank'; tally = null; lastMap = cfg.map; if (ranked) rank.live = true; remember({ hero, level, tab, rank, games: (memo.games || 0) + 1 });
   const foe = ranked ? foeSkill(rank.p) : level, pal = ranked ? allySkill(rank.p) : 'normal', map = mapById(cfg.map);
-  sim = new Sim({ map, seed: Date.now() % 1e9, roster: lineup(hero, cfg).map(r => ({ ...r, level: r.human ? undefined : r.team ? foe : pal })) });
-  me = sim.units[0]; stage.start(sim, me); input.reset(); input.used = {}; mode = 'intro'; intro = 2.1; acc = stop = 0; paused = false;
-  for (const m of MODE_IDS) document.body.classList.toggle('m-' + m, m === sim.mode);
-  for (const id of ['menu', 'over', 'pauseBox', 'placeBox', 'howBox', 'dead', 'count', 'arrow']) $(id).hidden = true; $('hud').hidden = $('tags').hidden = false; $('mini').hidden = !sim.safe;
-  const [a, b] = sim.safe ? ['還剩', '辣椒'] : ['我方', '敵方']; $('s0').querySelector('small').textContent = a; $('s1').querySelector('small').textContent = b;
-  for (const t of [0, 1]) $('s' + t)._n = -1; hud._c = hud._s = hud._h = null; hud.kickIcon(); hud.score(); hud.clock(); hud.superBar(); if (sim.safe) hud.mini(); hud.toast(sim.rule.aim, '', 4600); $('tips').className = 'show';
-  sound.speed = 1; sound.stopMusic(); sound.startMusic(sim.mode); $('big').textContent = '';
+  enter(new Sim({ map, seed: Date.now() % 1e9, roster: lineup(hero, cfg, wearOf(hero)).map(r => ({ ...r, level: r.human ? undefined : r.team ? foe : pal })) })); hud.toast(sim.rule.aim, '', 4600);
 }
+// 進場：正式對戰和試吃共用
+function enter(next) {
+  sim = next; drill = sim.mode === 'drill'; me = sim.units[0]; stage.start(sim, me); input.reset(); input.used = {}; mode = 'intro'; intro = drill ? .01 : 2.1; acc = stop = 0; paused = false; stamped = null;
+  for (const m in MODES) document.body.classList.toggle('m-' + m, m === sim.mode);
+  for (const id of ['menu', 'over', 'pauseBox', 'placeBox', 'howBox', 'dead', 'count', 'arrow', 'low']) $(id).hidden = true; $('hud').hidden = $('tags').hidden = false; $('mini').hidden = !sim.safe; $('coach').hidden = !drill; $('hud').dataset.hint = ''; hud._d = false;
+  const [a, b] = sim.safe ? ['還剩', '辣椒'] : ['我方', '敵方']; $('s0').querySelector('small').textContent = a; $('s1').querySelector('small').textContent = b;
+  for (const t of [0, 1]) $('s' + t)._n = -1; hud._c = hud._s = hud._h = null; hud.kickIcon(); hud.superBar(); if (!drill) { hud.score(); hud.clock(); } if (sim.safe) hud.mini(); $('tips').className = drill ? '' : 'show';
+  sound.startMusic(sim.mode); $('big').textContent = '';
+}
+
+// ---- 試吃：找幾張練習凳來打，第一次玩會一步一步帶 ----
+const LESSONS = [
+  { do: ['拖曳左邊，走進黃圈', '按 WASD 走進黃圈'], at: 'goal', hint: 'L', ok: () => hyp(me.x - DRILL.goal[0], me.y - DRILL.goal[1]) < DRILL.goal[2] },
+  { do: ['點一下右邊，自動瞄準練習凳', '按滑鼠左鍵攻擊練習凳'], hint: 'R', ok: ev => ev.some(e => e.t === 'hit' && e.by === me.id) },
+  { do: ['按住右邊拖曳瞄準，放開就射', '移動滑鼠瞄準，打倒一張練習凳'], hint: 'R', ok: ev => input.touch ? coach.aimed && ev.some(e => e.t === 'hit' && e.by === me.id) : ev.some(e => e.t === 'ko' && e.by === me.id) },
+  { do: ['大招好了！點黃色按鈕', '大招好了！按空白鍵'], hint: 'S', on: () => { me.super = 1; }, ok: ev => ev.some(e => e.t === 'super' && e.u === me.id) },
+  { do: ['躲進左邊的蒸氣，敵人就看不到你', '躲進左邊的蒸氣，敵人就看不到你'], at: 'hide', ok: () => me.inSteam }
+];
+const coach = {
+  start() { this.i = memo.taught ? LESSONS.length : 0; this.show(); },
+  show() {
+    const l = LESSONS[this.i], c = $('coach'), t = c.firstElementChild; this.aimed = false; stage.mark(l?.at ? DRILL[l.at] : null); l?.on?.(); $('hud').dataset.hint = l?.hint || ''; $('line').hidden = $('fight').hidden = !!l;
+    t.querySelector('b').textContent = l ? l.do[input.touch ? 0 : 1] : `試吃${me.h.name}中`; t.querySelector('small').textContent = l ? '' : '大招會自動集滿，點頭像換角色';
+    t.querySelector('i').innerHTML = l ? LESSONS.map((_, k) => `<u class="${k < this.i ? 'on' : k === this.i ? 'now' : ''}"></u>`).join('') : ''; pop(t, 1.08, 220);
+    if (!l) $('line').innerHTML = HERO_IDS.map(id => `<button role="radio" aria-checked="${id === hero}" aria-label="${HEROES[id].name}" data-id="${id}"><img src="${Faces.get(id, 0, wearOf(id))}" alt=""></button>`).join('');
+  },
+  tick(ev) {
+    const l = LESSONS[this.i]; if (!l) return; if (input.used.aim) { input.used.aim = false; this.aimed = true; }
+    if (!l.ok(ev)) return; sound.play('step'); this.i++; this.show(); if (this.i === LESSONS.length) { remember({ taught: 1, superTip: 1 }); document.body.classList.remove('fresh'); sound.play('unlock'); big('學會了！', 'win'); }
+  }
+};
+const dish = () => new Sim({ map: DRILL, seed: 7, roster: [{ hero, team: 0, human: true, flavor: wearOf(hero) }, ...DRILL.dolls.map(() => ({ hero: 'stool', team: 1 }))] });
+function tryOut() { if (curtain.on) return; sound.unlock(); sound.play('ui'); curtain('試吃', `${HEROES[hero].name}・${HEROES[hero].food}`, () => { ranked = false; enter(dish()); coach.start(); }); }
+// 練習到一半換角色：站在原地直接換
+function swap(id) {
+  if (!drill || curtain.on || id === hero) return; const { x, y, face } = me, at = stage.focus.clone(); showHero(id); enter(dish()); Object.assign(me, { x, y, px: x, py: y, face }); stage.views[0].snap(); stage.focus.copy(at); stage.zoom = 1.06; stage.fx.ring(wx(x), wz(y), '#ffe14a', .3, 1.9, .45); coach.start();
+}
+const greet = () => document.body.classList.toggle('fresh', !memo.taught && (memo.games || 0) < 2);      // 還沒玩過幾局：選單上提醒可以先試吃
 function toMenu() {
-  mode = 'menu'; paused = false; sim = me = null; input.on = false; input.reset(); stage.clear(); sound.stopMusic(); $('hud').hidden = $('tags').hidden = $('over').hidden = $('pauseBox').hidden = true; $('menu').hidden = false; showTab(tab, true); layout();
+  greet();
+  mode = 'menu'; paused = drill = false; sim = me = null; input.on = false; input.reset(); stage.clear(); sound.startMusic('menu'); $('hud').hidden = $('tags').hidden = $('over').hidden = $('pauseBox').hidden = true; $('menu').hidden = false; showHero(hero, true); showTab(tab, true); layout(); warmFaces();
 }
 const goMenu = () => { sound.play('ui'); curtain('夜市搶攤', '', toMenu); };
 function setPause(p) {
-  if (mode !== 'play' || paused === p) return; paused = p; input.on = !p; input.reset(); $('pauseBox').hidden = !p; $('redo').hidden = ranked; $('quit').textContent = ranked ? '放棄（算輸）' : '回點菜單'; $('quit')._sure = false; $('quit').parentElement.classList.toggle('one', ranked);
+  if (drill) { if (p && !document.hidden) goMenu(); return; } if (mode !== 'play' || paused === p) return; paused = p; input.on = !p; input.reset(); $('pauseBox').hidden = !p; $('redo').hidden = ranked; $('quit').textContent = ranked ? '放棄（算輸）' : '回點菜單'; $('quit')._sure = false; $('quit').parentElement.classList.toggle('one', ranked);
   if (p) { sound.stopMusic(); $('resume').focus({ preventScroll: true }); } else { sound.startMusic(sim.mode); last = performance.now(); }
 }
 function quit() {
@@ -146,18 +191,20 @@ function finish(e) {
   const solo = !!sim.safe, win = solo ? sim.place <= 4 : e.team === 0, draw = !solo && e.team < 0;
   if (solo) big(sim.place === 1 ? '撐到最後！' : `第 ${sim.place} 名`, win ? 'win' : 'lose'); else big(draw ? '平手！' : win ? '大賣啦！' : '收攤了…', win ? 'win' : 'lose');
   sound.play(win ? 'win' : 'lose'); if (win) { remember({ wins: (memo.wins || 0) + 1 }); for (const u of sim.units) if (u.team === 0 && u.alive) stage.fx.burst(wx(u.x), wz(u.y), ['#ffd23f', '#fff3d6', '#ff7a4a', '#2e9dff'], 16, { v: 3.5, up: 8, s: 1.2, life: 1.5, y: 1.2 }); }
-  if (ranked) { tally = applyRank(rank, solo ? { solo, place: sim.place } : { win, draw, mvp: bestOf(sim.units.filter(u => u.team === 0)) === me }); rollNext(rank); remember({ rank }); }
+  const best = solo ? sim.place === 1 : !draw && bestOf(sim.units.filter(u => u.team === 0)) === me, had = stampsOf(hero), got = Math.min(CARD - had, stampsFor({ win, best })); cards[hero] = had + got; stamped = { had, got }; remember({ cards });
+  $('low').hidden = true; if (ranked) { tally = applyRank(rank, solo ? { solo, place: sim.place } : { win, draw, mvp: bestOf(sim.units.filter(u => u.team === 0)) === me }); rollNext(rank); remember({ rank }); }
 }
 const kilo = n => n < 1000 ? n : (n / 1000).toFixed(1) + 'k';
 function showResult() {
   mode = 'over'; const U = sim.units, solo = !!sim.safe, win = solo ? sim.place <= 4 : sim.winner === 0, draw = !solo && sim.winner < 0, sec = Math.round(sim.time);
   $('overT').textContent = solo ? sim.place === 1 ? '撐到最後！' : `第 ${sim.place} 名` : draw ? '平手' : win ? '大賣啦！' : '收攤了…'; $('over').className = 'sheet ' + (win ? 'win' : draw ? 'draw' : 'lose') + (solo ? ' solo' : '');
   $('overS').textContent = solo ? `撐了 ${sec} 秒，打倒 ${me.stats.ko} 個對手` : sim.ball ? `我方 ${sim.score[0]} 比 ${sim.score[1]} 敵方，共 ${sec} 秒` : sim.spots ? `我方占 ${Math.floor(sim.hold[0])}%，敵方占 ${Math.floor(sim.hold[1])}%，共 ${sec} 秒` : { hold: win ? '我方守住了 10 枚代幣' : '敵方守住了 10 枚代幣', time: win ? '時間到，我方代幣比較多' : '時間到，敵方代幣比較多', draw: '加時也分不出勝負' }[sim.reason] + `，共 ${sec} 秒`;
+  Faces.need(U.map(u => [u.hero, u.team ? 1 : 0, u.flavor]));
   // 帳單：團體戰分兩隊列，最後一攤照名次列
   const mvp = solo ? [] : [0, 1].map(t => bestOf(U.filter(u => u.team === t))), col = solo ? ['辣椒', u => u.tokens] : sim.ball ? ['進球', u => u.stats.goal] : sim.spots ? ['占點', u => Math.round(u.stats.spot) + ' 秒'] : ['代幣', u => u.stats.token];
-  const who = u => `<th><img src="${FACES[u.hero][u.team ? 1 : 0]}" alt=""><span>${u === me ? '你' : u.h.name}</span>${mvp.includes(u) ? '<mark>最佳</mark>' : ''}</th>`, row = u => `<tr class="t${u.team ? 1 : 0}${u === me ? ' me' : ''}">${solo ? `<td class="no">${u.place || '在場'}</td>` : ''}${who(u)}<td>${u.stats.ko}</td>${solo ? '' : `<td>${u.stats.down}</td>`}<td>${col[1](u)}</td><td>${kilo(u.stats.dmg)}</td></tr>`;
+  const who = u => `<th><img src="${Faces.get(u.hero, u.team ? 1 : 0, u.flavor)}" alt=""><span>${u === me ? '你' : u.h.name}</span>${mvp.includes(u) ? '<mark>最佳</mark>' : ''}</th>`, row = u => `<tr class="t${u.team ? 1 : 0}${u === me ? ' me' : ''}">${solo ? `<td class="no">${u.place || '在場'}</td>` : ''}${who(u)}<td>${u.stats.ko}</td>${solo ? '' : `<td>${u.stats.down}</td>`}<td>${col[1](u)}</td><td>${kilo(u.stats.dmg)}</td></tr>`;
   $('bill').innerHTML = `<tr>${solo ? '<td class="no">名次</td>' : ''}<th>品項</th><td>擊倒</td>${solo ? '' : '<td>倒下</td>'}<td>${col[0]}</td><td>傷害</td></tr>` + (solo ? [...U].sort((a, b) => a.place - b.place || pts(b) - pts(a)).map(row).join('') : [0, 1].map(t => U.filter(u => u.team === t).map(row).join('')).join('<tr class="cut"><td colspan="5"></td></tr>'));
-  $('wins').textContent = ranked ? `排位 ${rank.w} 勝 ${rank.l} 敗・最高 ${rank.best} 分` : `累計 ${memo.games || 1} 局，贏 ${memo.wins || 0} 局`; $('again').textContent = ranked ? `下一場：${MODES[rank.next.mode].name}` : '再來一局'; $('home').textContent = ranked ? '回點菜單' : '換角色或場地';
+  showStamps(); $('again').textContent = ranked ? `下一場：${MODES[rank.next.mode].name}` : '再來一局'; $('home').textContent = '回點菜單';
   $('rankUp').hidden = !ranked; if (ranked) countRank(tally); $('over').hidden = false; $('hud').hidden = $('tags').hidden = true; $('over').scrollTop = 0; $('again').focus({ preventScroll: true });
 }
 
@@ -165,9 +212,9 @@ function showResult() {
 const rankBar = (p, note) => { const r = rankOf(p); return `${lantern(p)}<div><b>${r.label}<em>${p} 分</em></b><i><s style="width:${r.top ? 100 : r.into}%;background:${r.tier.color}"></s></i><small>${note}</small></div>`; };
 const nextStar = p => { const r = rankOf(p); return r.top ? '最高段位，看你能衝到幾分' : `再 ${100 - r.into} 分升${r.star === 3 ? '上' + TIERS[r.t + 1].name : STARS[r.star + 1]}`; };
 function showRank(note) {
-  const n = rank.next, map = mapById(n.map), L = lineup(hero, n);
+  const n = rank.next, map = mapById(n.map), L = lineup(hero, n, wearOf(hero));
   $('rankNow').innerHTML = rankBar(rank.p, note || nextStar(rank.p) + (rank.w + rank.l ? `・${rank.w} 勝 ${rank.l} 敗` : '')); drawMap($('next').querySelector('canvas'), map, map.mode === 'solo' ? 3 : 4);
-  $('next').querySelector('b').textContent = `下一場：${MODES[n.mode].name}・${map.name}`; $('next').querySelector('p').innerHTML = n.mode === 'solo' ? `<span>對手</span>${faces(L.slice(1).map(r => r.hero), 1)}` : `<span>隊友</span>${faces(L.slice(1, 3).map(r => r.hero), 0)}<span>對手</span>${faces(n.foes, 1)}`;
+  $('next').querySelector('b').textContent = `下一場：${MODES[n.mode].name}・${map.name}`; $('next').querySelector('p').innerHTML = n.mode === 'solo' ? `<span>對手</span>${Faces.row(L.slice(1))}` : `<span>隊友</span>${Faces.row(L.slice(1, 3))}<span>對手</span>${Faces.row(L.slice(3))}`;
 }
 // 結帳時分數慢慢加上去，升星升段會亮一下
 function countRank({ from, to, d, why }) {
@@ -180,15 +227,38 @@ function countRank({ from, to, d, why }) {
   }; box.classList.remove('glow'); requestAnimationFrame(go);
 }
 
+// ---- 集點卡 ----
+// 結帳時一點一點蓋上去，解鎖新口味會提醒
+function showStamps() {
+  const { had, got } = stamped, n = had + got, box = $('card'), was = openFlavors(had), now = openFlavors(n), F = FLAVORS[hero], next = UNLOCK[now];
+  box.innerHTML = `<p><b>${HEROES[hero].name}集點卡</b><span></span></p><i>${Array.from({ length: CARD }, (_, i) => { const k = UNLOCK.indexOf(i + 1); return `<u class="${i < had ? 'on' : ''}${k > 0 ? ' gift' : ''}"${k > 0 ? ` style="--c:${F[k].dot}"` : ''}></u>`; }).join('')}</i>`;
+  const say = box.querySelector('span'), dots = box.querySelectorAll('u'), id = showStamps.id = (showStamps.id || 0) + 1, t0 = ranked ? 1500 : 500, live = () => showStamps.id === id && mode === 'over'; say.textContent = got ? `+${got} 點` : n >= CARD ? '集滿了！' : ''; box.classList.remove('glow');
+  for (let i = 0; i < got; i++) setTimeout(() => { if (!live()) return; const d = dots[had + i]; d.classList.add('on'); pop(d, 2.4, 260); sound.play('stamp'); }, t0 + i * 230);
+  setTimeout(() => {
+    if (!live()) return; if (now === was) { if (next) say.textContent = `再 ${next - n} 點解鎖${F[now].name}`; return; }
+    say.innerHTML = `解鎖${F[now - 1].name}口味！<button>換上</button>`; say.querySelector('button').onclick = e => { wear[hero] = now - 1; remember({ wear }); sound.play('pickHero'); e.target.replaceWith('已換上'); }; box.classList.add('glow'); sound.play('unlock');
+  }, t0 + got * 230 + 420);
+}
+
 // ---- 點菜單 ----
 const mark = (box, id, attr = 'aria-checked') => { for (const b of $(box).children) { const on = b.dataset.id === id; b.setAttribute(attr, on); b.tabIndex = on ? 0 : -1; } };
 const pct = (v, a, b) => Math.round(28 + (v - a) / (b - a) * 72);
 function showHero(id, quiet) {
-  hero = id; const h = HEROES[id]; stage.pick = HERO_IDS.indexOf(id); mark('heroes', id); if (!quiet) { remember({ hero }); sound.unlock(); sound.play('pickHero'); const a = stage.menu.actors[stage.pick]; a.squash = .3; a.kick = 1; }
+  hero = id; look = wearOf(id); const h = HEROES[id]; stage.pick = HERO_IDS.indexOf(id); stage.menu.wear(stage.pick, look); mark('heroes', id); if (!quiet) { remember({ hero }); sound.unlock(); sound.play('pickHero'); const a = stage.menu.actors[stage.pick]; a.squash = .3; a.kick = 1; }
   $('hName').textContent = h.name; $('hFood').textContent = `${h.food}・${h.role}`;
   $('stats').innerHTML = [['血量', pct(h.hp, 3300, 5500)], ['速度', pct(h.speed, 2.75, 3.2)], ['射程', pct(h.range, 2.7, 9.4)]].map(([n, p]) => `<div><span>${n}</span><i><s style="width:${p}%"></s></i></div>`).join('');
-  $('atk').innerHTML = `<b>${h.atk.name}</b>${h.atk.text}`; $('sup').innerHTML = `<b>${h.sup.name}</b>${h.sup.text}`; if (rank.next) showRank();
+  $('atk').innerHTML = `<b>${h.atk.name}</b>${h.atk.text}`; $('sup').innerHTML = `<b>${h.sup.name}</b>${h.sup.text}`; showTaste(); if (tab === 'rank' && rank.next) showRank();
 }
+// 口味色票：還沒解鎖的也可以先點來看
+function showTaste() {
+  const n = stampsOf(hero), open = openFlavors(n), F = FLAVORS[hero], f = F[look]; $('taste').querySelector('div').innerHTML = F.map((x, i) => `<button role="radio" aria-checked="${i === look}" aria-label="${x.name}${i < open ? '' : '，還沒解鎖'}" data-id="${i}" class="${i < open ? '' : 'shut-in'}"><i style="background:${x.dot}">${i < open ? '' : '<svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="4.5" y="11" width="15" height="10" rx="2.5"/></svg>'}</i></button>`).join('');
+  $('taste').querySelector('p').innerHTML = `<b>${f.name}</b><small>${look < open ? n >= CARD ? '集滿了' : `集點 ${n}／${CARD}` : `再 ${UNLOCK[look] - n} 點解鎖`}</small>`;
+}
+function pickTaste(i) {
+  look = i; const at = HERO_IDS.indexOf(hero), open = i < openFlavors(stampsOf(hero)); if (open) { wear[hero] = i; remember({ wear }); $('heroes').children[at].querySelector('img').src = Faces.get(hero, 0, i); if (tab === 'rank') showRank(); }
+  sound.unlock(); sound.play(open ? 'pickHero' : 'empty'); stage.menu.wear(at, i); stage.menu.actors[at].squash = .3; showTaste(); $('taste').querySelectorAll('button')[i].focus({ preventScroll: true });
+}
+const warmFaces = () => (window.requestIdleCallback || (f => setTimeout(f, 700)))(() => { if (mode === 'menu') Faces.need(HERO_IDS.map(h => [h, 1, 0])); });      // 閒著的時候先把敵方的大頭照拍好
 function showLevel(l, quiet) { level = l; mark('levels', l); if (!quiet) { remember({ level }); sound.unlock(); sound.play('ui'); } }
 const DICE = '<svg class="dice" viewBox="0 0 48 48"><rect x="6" y="6" width="36" height="36" rx="8" fill="#fff6e0" stroke="#1c2230" stroke-width="3"/><g fill="#d9362b"><circle cx="15.5" cy="15.5" r="3.6"/><circle cx="32.5" cy="15.5" r="3.6"/><circle cx="24" cy="24" r="3.6"/><circle cx="15.5" cy="32.5" r="3.6"/><circle cx="32.5" cy="32.5" r="3.6"/></g></svg>';
 // 自由對戰現在選的場地
@@ -207,25 +277,36 @@ function showMaps(m) {
 const openPlace = () => { sound.unlock(); sound.play('ui'); showMaps(game); $('placeBox').hidden = false; $('modes').querySelector('[aria-selected=true]').focus({ preventScroll: true }); };
 const shut = () => { const open = ['howBox', 'placeBox'].find(id => !$(id).hidden); if (!open) return false; $(open).hidden = true; sound.unlock(); sound.play('ui'); $(open === 'howBox' ? 'how' : 'place').focus({ preventScroll: true }); return true; };
 
-$('heroes').innerHTML = HERO_IDS.map(id => `<button role="radio" data-id="${id}"><img src="${FACES[id][0]}" alt="" draggable="false"><span>${HEROES[id].name}</span></button>`).join('');
+Faces.need(HERO_IDS.map(id => [id, 0, wearOf(id)]));
+$('heroes').innerHTML = HERO_IDS.map(id => `<button role="radio" data-id="${id}"><img src="${Faces.get(id, 0, wearOf(id))}" alt="" draggable="false"><span>${HEROES[id].name}</span></button>`).join('');
 const pickIn = (box, fn) => {       // 一排選項：點選，或用方向鍵換
   $(box).onclick = e => { const b = e.target.closest('button'); if (b) fn(b.dataset.id); };
   $(box).onkeydown = e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const k = [...$(box).children], n = k[(k.indexOf(document.activeElement) + d + k.length) % k.length]; n.focus(); n.click(); };
 };
 pickIn('heroes', id => showHero(id)); pickIn('levels', id => showLevel(id)); pickIn('tabs', id => showTab(id)); pickIn('modes', id => { sound.play('ui'); showMaps(id); });
 $('maps').onclick = e => { const b = e.target.closest('button'); if (!b) return; game = showMaps.mode; spot = b.dataset.id; memo.maps = { ...memo.maps, [game]: spot }; remember({ mode: game }); showTab('free', true); shut(); };
+$('taste').onclick = e => { const b = e.target.closest('button'); if (b) pickTaste(+b.dataset.id); }; $('try').onclick = tryOut; $('fight').onclick = launch; $('line').onclick = e => { const b = e.target.closest('button'); if (b) swap(b.dataset.id); };
 $('place').onclick = openPlace; $('go').onclick = launch; $('again').onclick = launch; $('home').onclick = goMenu; $('pause').onclick = () => setPause(true); $('resume').onclick = () => { sound.play('ui'); setPause(false); }; $('quit').onclick = quit; $('redo').onclick = launch;
 $('how').onclick = () => { $('howBox').hidden = false; $('howOk').focus({ preventScroll: true }); }; $('howOk').onclick = shut; document.querySelectorAll('[data-shut]').forEach(b => { b.onclick = shut; }); for (const id of ['howBox', 'placeBox']) $(id).addEventListener('click', e => { if (e.target === $(id)) shut(); });
 const toggles = () => { for (const b of document.querySelectorAll('[data-toggle]')) { const on = { sfx: sound.sfxOn, music: sound.musicOn, shake: stage.shakeOn }[b.dataset.toggle]; b.setAttribute('aria-pressed', on); } };
 document.addEventListener('click', e => { const b = e.target.closest('[data-toggle]'); if (!b) return; const k = b.dataset.toggle; sound.unlock(); if (k === 'sfx') sound.setSfx(!sound.sfxOn); else if (k === 'music') sound.setMusic(!sound.musicOn); else stage.shakeOn = !stage.shakeOn; remember({ sfx: sound.sfxOn, music: sound.musicOn, shake: stage.shakeOn }); toggles(); sound.play('ui'); });
 stage.shakeOn = memo.shake ?? !calm; toggles();
 addEventListener('keydown', e => { if ((e.code === 'KeyP' || e.code === 'Escape') && !shut()) setPause(!paused); });
+for (const k of ['pointerup', 'keydown']) addEventListener(k, () => sound.unlock());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { setPause(true); sound.ctx?.suspend?.(); } else { last = performance.now(); sound.ctx?.resume?.(); } });
+
+// 放在自己的網站上時：存一份在裝置裡，沒網路也能玩；還沒加到主畫面就在說明裡提醒可以加
+if (location.protocol === 'https:' && !/claude/.test(location.hostname)) {
+  navigator.serviceWorker?.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => r.active?.postMessage(performance.getEntriesByType('resource').map(e => e.name))).catch(() => {});
+  $('pin').hidden = !touchUI || navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+}
 
 // 依畫面大小決定選單時角色要站在哪裡
 function layout() {
-  const w = innerWidth, h = innerHeight; stage.resize(w, h); if ($('menu').hidden) return; const b = $('board').getBoundingClientRect(); $('tabs').style.left = w < h ? '' : b.right + 12 + 'px'; const s = (w < h ? $('tabs') : $('slip')).getBoundingClientRect(), s2 = $('slip').getBoundingClientRect();
-  stage.box = w < h ? { x: w / 2, y: (b.bottom + s.top) / 2, w, h: Math.max(90, s.top - b.bottom) } : { x: s2.left / 2, y: (b.bottom + h) / 2, w: s2.left, h: h - b.bottom };
+  const w = innerWidth, h = innerHeight; const roomy = Math.min(w, h) >= 600; stage.resize(w, h); stage.tagK = roomy ? ' scale(1.32)' : ''; document.body.classList.toggle('big', roomy); hud.edge = Math.max(0, (parseFloat(getComputedStyle($('pause')).right) || 10) - 14); if ($('menu').hidden) return; const b = $('board').getBoundingClientRect(); $('tabs').style.left = w < h ? '' : b.right + 12 + 'px'; const s = (w < h ? $('tabs') : $('slip')).getBoundingClientRect(), s2 = $('slip').getBoundingClientRect();
+  const t = $('taste'), th = t.offsetHeight, tall = w < h, beside = b.left - t.offsetWidth >= 10, top = beside ? b.top : b.bottom + 6;       // 口味放在角色左邊；招牌旁邊塞得下就往上靠
+  t.style.left = (tall ? 8 - (beside && b.left < 95 ? 2 : 0) : Math.max(14, parseFloat(getComputedStyle($('board')).marginLeft))) + 'px'; t.style.top = (tall ? Math.max(top, Math.min((b.bottom + s.top - th) / 2, s.top - th - 6)) : h - th - 18) + 'px';
+  stage.box = w < h ? { x: w / 2, y: (b.bottom + s.top) / 2, w, h: Math.max(90, s.top - b.bottom) } : { x: ((h < 500 ? t.getBoundingClientRect().right * .55 : 0) + s2.left) / 2, y: (b.bottom + h) / 2, w: s2.left, h: h - b.bottom };
 }
 new ResizeObserver(layout).observe($('app'));
 
@@ -235,8 +316,8 @@ function tick(now) {
   if (!covered) stage.watch(ms);
   if (mode === 'intro' && !covered) {
     const was = Math.ceil(intro / .7); intro -= dt; const n = Math.ceil(intro / .7);
-    if (n !== was || !$('big').textContent) { if (n > 0 && n < 4) { big(n); sound.play('count'); } }
-    if (intro <= 0) { mode = 'play'; input.on = true; big(sim.ball ? '開踢！' : sim.spots ? '占攤！' : sim.safe ? '開吃！' : '開搶！'); sound.play(sim.ball ? 'whistle' : 'go'); }
+    if (!drill && (n !== was || !$('big').textContent)) { if (n > 0 && n < 4) { big(n); sound.play('count'); } }
+    if (intro <= 0) { mode = 'play'; input.on = true; if (!drill) big(sim.ball ? '開踢！' : sim.spots ? '占攤！' : sim.safe ? '開吃！' : '開搶！'); if (!drill) sound.play(sim.ball ? 'whistle' : 'go'); }
   }
   let k = 1;
   if (mode === 'play' || mode === 'ending') {
@@ -245,7 +326,7 @@ function tick(now) {
     acc = Math.min(acc + q, .2); while (acc >= STEP) { sim.step(STEP, input); acc -= STEP; }
     k = acc / STEP; const ev = sim.events.splice(0); stage.handle(ev, sound, hud);
     const over = ev.find(e => e.t === 'over'); if (over) finish(over);
-    hud.score(); hud.clock(); hud.superBar(); hud.kickIcon(); if (sim.safe) hud.mini(); if (mode === 'play') hud.arrow(); if (!me.alive) $('dead').querySelector('b').textContent = Math.max(1, Math.ceil(me.respawn));
+    if (drill) coach.tick(ev); else { hud.score(); hud.clock(); } hud.danger(dt); hud.superBar(); hud.kickIcon(); if (sim.safe) hud.mini(); if (mode === 'play') hud.arrow(); if (!me.alive) $('dead').querySelector('b').textContent = Math.max(1, Math.ceil(me.respawn));
     if (mode === 'play') { const t = $('tips'); if (t.className && ((input.used.L && input.used.R) || sim.time > 14)) t.className = ''; }
     if (mode === 'ending' && (ending -= dt) <= 0) showResult();
   }
@@ -253,8 +334,13 @@ function tick(now) {
 }
 
 if (rank.live) { const r = applyRank(rank, { quit: true }); rankNote = r.d ? `上一場中途離開，扣 ${-r.d} 分` : '上一場中途離開，算輸一場'; } if (!nextOk(rank.next)) rollNext(rank); remember({ rank });      // 打到一半關掉網頁，算輸一場
-showHero(hero, true); showLevel(level, true); showTab(tab, true); layout(); stage.menu.x = stage.menu.at(stage.pick);
-document.fonts?.load(`60px ${FONT_SIGN.split(',')[0]}`, SIGNS.map(s => s[0]).join('') + '貢丸湯攤').then(() => { stage.world.refreshSigns(); layout(); }).catch(() => {});
+greet(); showHero(hero, true); showLevel(level, true); showTab(tab, true); layout(); stage.menu.x = stage.menu.at(stage.pick);
+// 招牌是畫在圖上的，字型到了要重畫一次。單獨打開 index.html、旁邊沒有 fonts 資料夾時，改用 Google Fonts 的同一套字
+const signText = SIGNS.map(s => s[0]).join('') + '貢丸湯攤試吃區', repaint = f => document.fonts.load(`60px "${f}"`, signText).then(() => { stage.world.refreshSigns(); layout(); });
+if (document.fonts) repaint('Yeshi Sign').catch(() => {
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;700;900&family=WDXL+Lubrifont+TC&display=swap'; l.onload = () => repaint('WDXL Lubrifont TC').catch(() => {}); document.head.append(l);
+});
 document.fonts?.ready.then(layout);
+sound.startMusic('menu'); warmFaces();
 document.body.classList.add('ready'); $('go').disabled = false; $('go').textContent = '開戰';
 stage.r.setAnimationLoop(() => tick(performance.now()));

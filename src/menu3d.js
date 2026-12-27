@@ -1,6 +1,6 @@
 
 // ============================================================
-// 13. 選單的夜市街景：八個角色各站在自己的攤位前
+// 14. 選單的夜市街景：八個角色各站在自己的攤位前
 // ============================================================
 function coneKit() {      // 三角錐：占位子必備
   const k = new Kit(); k.add(B.box(.8, .08, .8, .04, 1), '#e8562a', { y: .04 }).add(B.tube(.07, .3, .85, 18), '#ff6d3a', { y: .5 });
@@ -29,6 +29,9 @@ class MenuSet {
     this.hop = 0; this.setPlace(ALL_MAPS[0]);
   }
   at(i) { return (i - (HERO_IDS.length - 1) / 2) * 3.5; }
+  wear(i, flavor) {      // 換口味
+    const old = this.actors[i]; if ((old.flavor || 0) === flavor) return; const m = new HeroModel(HERO_IDS[i], 0, flavor); m.flavor = flavor; m.root.position.copy(old.root.position); this.scene.remove(old.root); old.mat.dispose(); this.scene.add(m.root); this.actors[i] = m;
+  }
   setPlace(map) {        // 換場地：地板跟著換
     this.mode = map.mode; this.hop = 1;
     this.floor.material.map = this.floors[map.floor] ||= (() => { const c = document.createElement('canvas'); c.width = c.height = 480; const keep = [W, H]; useSize(8, 8); FLOORS[map.floor](c.getContext('2d'), 60, makeRandom(5)); useSize(...keep); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(10, 3); t.anisotropy = 4; return t; })();

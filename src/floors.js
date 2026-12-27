@@ -1,9 +1,9 @@
 
 // ============================================================
-// 9. 地板：四種地面，加上各模式的標線
+// 10. 地板：四種地面，加上各模式的標線
 // ============================================================
 const wx = x => x - W / 2, wz = y => y - H / 2;      // 遊戲座標 → 3D 座標
-const FONT_SIGN = '"WDXL Lubrifont TC","Chiron GoRound TC","PingFang TC","Noto Sans TC",sans-serif';
+const FONT_SIGN = '"Yeshi Sign","WDXL Lubrifont TC","Yeshi Round","Chiron GoRound TC","PingFang TC","Noto Sans TC",sans-serif';
 const FLOORS = {
   // 磨石子
   terrazzo(g, S, R) {
@@ -53,6 +53,8 @@ function paintFloor(map) {
     g.globalAlpha = .82; g.strokeStyle = g.fillStyle = '#fffbea'; g.lineWidth = 7;
     line(() => { g.moveTo(0, cy); g.lineTo(c.width, cy); }); line(() => g.arc(cx, cy, 2.6 * S, 0, TAU)); g.beginPath(); g.arc(cx, cy, 11, 0, TAU); g.fill();
     for (const s of [0, 1]) { g.save(); if (s) { g.translate(c.width, c.height); g.rotate(Math.PI); } g.strokeRect(3.2 * S, -9, 10.6 * S, 4.4 * S + 9); line(() => g.arc(cx, 4.4 * S, 1.5 * S, 0, Math.PI)); g.restore(); }
+  } else if (map.mode === 'drill') {
+    const [x, y, r] = map.goal; g.globalAlpha = .8; g.strokeStyle = '#ffd23f'; g.lineWidth = 8; line(() => g.arc(x * S, y * S, r * S, 0, TAU));
   } else if (map.mode !== 'solo') {
     for (const [y, col] of [[H - 2, TEAM_COLOR[0]], [0, TEAM_COLOR[1]]]) { g.globalAlpha = .42; g.fillStyle = col; g.fillRect(4 * S, y * S, 9 * S, 2 * S); g.globalAlpha = .55; g.strokeStyle = cream; g.lineWidth = 7; g.save(); g.beginPath(); g.rect(4 * S, y * S, 9 * S, 2 * S); g.clip(); g.strokeRect(4 * S + 6, y * S + 6, 9 * S - 12, 2 * S - 12); g.restore(); }
   }
@@ -60,9 +62,9 @@ function paintFloor(map) {
     g.globalAlpha = .4; g.strokeStyle = cream; g.lineWidth = 6; g.setLineDash([26, 22]); line(() => { g.moveTo(0, cy); g.lineTo(cx - 2.7 * S, cy); g.moveTo(cx + 2.7 * S, cy); g.lineTo(c.width, cy); }); g.setLineDash([]);
     g.globalAlpha = .22; g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(cx, cy, 2.6 * S, 0, TAU); g.fill(); g.globalAlpha = .8; g.strokeStyle = '#ffd23f'; g.lineWidth = 8; line(() => g.arc(cx, cy, 2.6 * S, 0, TAU));
   }
-  for (const [x, y, r] of map.spots || []) {       // 黃金攤位：斜條紋外框，中間寫個「攤」
+  for (const [x, y, r] of map.spots || []) {       // 黃金攤位：斜條紋外框，中間的「攤」字在 world.js 貼上去
     g.save(); g.beginPath(); g.arc(x * S, y * S, (r + .28) * S, 0, TAU); g.arc(x * S, y * S, r * S, 0, TAU, true); g.clip(); g.globalAlpha = .9; g.fillStyle = '#ffd23f'; g.fillRect((x - r - 1) * S, (y - r - 1) * S, (r + 1) * 2 * S, (r + 1) * 2 * S); g.strokeStyle = '#2a2f3d'; g.lineWidth = S * .24; for (let k = -12; k < 12; k++) line(() => { g.moveTo((x + k * .62 - 3) * S, (y - 4) * S); g.lineTo((x + k * .62 + 3) * S, (y + 4) * S); }); g.restore();
-    g.globalAlpha = .3; g.fillStyle = cream; g.beginPath(); g.arc(x * S, y * S, r * S, 0, TAU); g.fill(); g.globalAlpha = .75; g.fillStyle = '#2a2f3d'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${S * r * 1.05}px ${FONT_SIGN}`; g.fillText('攤', x * S, (y + .06) * S);
+    g.globalAlpha = .3; g.fillStyle = cream; g.beginPath(); g.arc(x * S, y * S, r * S, 0, TAU); g.fill();
   }
   // 攤位燈光灑進來
   g.globalCompositeOperation = 'soft-light'; g.globalAlpha = 1;

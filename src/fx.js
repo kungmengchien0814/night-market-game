@@ -1,6 +1,6 @@
 
 // ============================================================
-// 12. 子彈、碎片、臭霧、光圈等特效（大量相同的東西一次畫完）
+// 13. 子彈、碎片、臭霧、光圈等特效（大量相同的東西一次畫完）
 // ============================================================
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
 class Swarm {

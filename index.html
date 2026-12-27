@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>夜市搶攤</title>
 <meta name="description" content="台灣夜市主題的對戰小遊戲：8 個小吃角色、4 種模式、12 張地圖，還有排位賽，手機和電腦都能玩。">
 <meta property="og:type" content="website">
@@ -13,13 +13,20 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#173a40">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23d9362b'/%3E%3Ccircle cx='32' cy='32' r='21' fill='%23ffd23f' stroke='%231c2230' stroke-width='5'/%3E%3Cpath d='M32 21l11 11-11 11-11-11z' fill='%23e79a10'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-title" content="夜市搶攤">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;700;900&family=WDXL+Lubrifont+TC&display=swap">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js" crossorigin>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.core.min.js" crossorigin>
+<link rel="preload" href="fonts/round.woff2?v=2bb5d22d" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/sign.woff2?v=2bb5d22d" as="font" type="font/woff2" crossorigin>
 <style>
-:root{color-scheme:light;--ink:#1c2230;--night:#173a40;--paper:#fff1cd;--print:#bf3027;--red:#d9362b;--lemon:#ffd23f;--cream:#fff6e0;--ally:#2e9dff;--foe:#ff4a3d;--round:"Chiron GoRound TC","PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif}
+@font-face{font-family:"Yeshi Round";src:url(fonts/round.woff2?v=2bb5d22d) format("woff2");font-weight:500 900;font-display:swap}
+@font-face{font-family:"Yeshi Sign";src:url(fonts/sign.woff2?v=2bb5d22d) format("woff2");font-display:swap}
+:root{color-scheme:light;--ink:#1c2230;--night:#173a40;--paper:#fff1cd;--print:#bf3027;--red:#d9362b;--lemon:#ffd23f;--cream:#fff6e0;--ally:#2e9dff;--foe:#ff4a3d;--round:"Yeshi Round","Chiron GoRound TC","PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--night)}
 body{font:500 16px/1.45 var(--round);color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
@@ -44,7 +51,7 @@ body:not(.touch) #pad{cursor:crosshair}
 .tag .hp{position:absolute}.tag .hp s{position:absolute;inset:0;background:#ffb9d6;transform-origin:0 0;transform:scaleX(0);border-right:1.5px solid #fff}.tag.solo em{background:#e0302b;color:#fff}
 .tag em{bottom:30px;font:900 15px/20px var(--round);min-width:20px;padding:0 5px;text-align:center;border-radius:11px;color:#7a4400;background:var(--lemon);border:2px solid var(--ink)}
 .num{position:absolute;left:0;top:0;opacity:0;font-weight:900;font-size:17px;line-height:1;color:#fff;white-space:nowrap;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill}
-.num.good{color:#ffe566}.num.bad{color:#ff6a5c}.num.heal{color:#8df07f}.num.ko{color:var(--lemon);font-size:22px}.num.block{color:#ffc4dc}
+.num.good{color:#ffe566}.num.bad{color:#ff6a5c}.num.heal{color:#8df07f}.num.ko{color:var(--lemon);font-size:1.3em}.num.block{color:#ffc4dc}
 
 /* 對戰介面 */
 #score{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:stretch;border-radius:12px;overflow:hidden;border:2.5px solid var(--ink);background:var(--ink);box-shadow:0 3px 0 #0005}
@@ -57,7 +64,7 @@ body:not(.touch) #pad{cursor:crosshair}
 .side.full{animation:throb .6s infinite alternate}@keyframes throb{to{filter:brightness(1.35)}}
 #clock{display:grid;place-items:center;width:62px;font-size:19px;font-weight:900;color:var(--cream);font-variant-numeric:tabular-nums}#clock.hot{color:#ff8f7d}
 @media (max-width:480px){#score{left:max(50% - 28px,143px)}}
-#pause{position:absolute;top:max(8px,env(safe-area-inset-top));right:10px;width:46px;height:46px;border-radius:12px;background:#1c2230cc;pointer-events:auto;display:grid;place-items:center}#pause svg{width:20px;fill:var(--cream)}
+#pause{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));width:46px;height:46px;border-radius:12px;background:#1c2230cc;pointer-events:auto;display:grid;place-items:center}#pause svg{width:20px;fill:var(--cream)}#pause span{display:none;color:var(--cream);font-weight:900;font-size:16px}
 #count{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 58px);left:50%;transform:translateX(-50%);text-align:center;color:#fff;width:260px}
 #count b{display:block;font-size:52px;line-height:1;font-weight:900;-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;color:#7cc4ff}#count.t1 b{color:#ff8578}
 #count span{font-size:14px;font-weight:700;background:#1c2230d9;border-radius:9px;padding:2px 10px}
@@ -67,6 +74,8 @@ body:not(.touch) #pad{cursor:crosshair}
 #arrow{position:absolute;left:0;top:0;width:54px;height:54px;margin:-27px}#arrow svg{width:100%;fill:var(--foe);stroke:var(--ink);stroke-width:3;stroke-linejoin:round;display:block}#arrow b{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:900;font-size:15px}
 #dead{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);text-align:center;color:#fff}#dead span{font-weight:700;background:#1c2230d9;border-radius:10px;padding:3px 14px}#dead b{display:block;font-size:76px;line-height:1.1;font-weight:900;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill}
 #ouch{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 90px 18px #ff2a1ab8}
+#low{position:absolute;inset:0;box-shadow:inset 0 0 70px 14px #ff2a1a8c;animation:low .95s infinite}@keyframes low{0%,60%,to{opacity:.45}14%{opacity:1}28%{opacity:.6}38%{opacity:.95}}
+#combo{position:absolute;left:50%;top:max(21%,132px);opacity:0;white-space:nowrap;font:400 clamp(44px,13.5vmin,84px)/1 "Yeshi Sign","WDXL Lubrifont TC",var(--round);color:var(--lemon);-webkit-text-stroke:11px var(--ink);paint-order:stroke fill}#combo[data-n="3"]{color:#ffa63d}#combo[data-n="4"]{color:#ff7566}
 .stick{position:absolute;width:128px;height:128px;border-radius:50%;border:3px solid #fff6;background:#0b232855;display:none}.touch .stick{display:block}
 .stick i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:#fffc;box-shadow:0 4px 0 #0005;display:grid;place-items:center}.stick svg{width:30px;height:30px}
 .stick.on{border-color:#fffc}
@@ -74,8 +83,24 @@ body:not(.touch) #pad{cursor:crosshair}
 #stickS{--q:0;width:88px;height:88px;right:calc(max(18px,env(safe-area-inset-right)) + 118px);bottom:calc(max(30px,env(safe-area-inset-bottom) + 18px) + 92px);border:0;background:conic-gradient(var(--lemon) calc(var(--q)*360deg),#0b2328b0 0)}
 #stickS::before{content:"";position:absolute;inset:7px;border-radius:50%;background:#1b3f45}#stickS i{width:58px;height:58px;background:#6b8488}#stickS.ready i{background:var(--lemon)}#stickS.ready{animation:glow .7s infinite alternate}@keyframes glow{from{box-shadow:0 0 0 0 #ffd23f00}to{box-shadow:0 0 0 8px #ffd23f66}}
 #tips{position:absolute;inset:0;opacity:0;transition:opacity .5s;color:#fff;font-weight:700;font-size:14px;text-align:center}#tips.show{opacity:1}#tips span{position:absolute;background:#1c2230d0;border-radius:9px;padding:3px 10px;white-space:nowrap}
-#tips .l{left:max(20px,env(safe-area-inset-left));bottom:168px;width:128px;padding-inline:4px}#tips .r{right:12px;bottom:4px;bottom:max(4px,env(safe-area-inset-bottom))}#tips .k{left:50%;bottom:22px;transform:translateX(-50%);display:none}
+#tips .l{left:max(20px,env(safe-area-inset-left));bottom:168px;width:128px;padding-inline:4px}#tips .r{right:max(12px,env(safe-area-inset-right));bottom:max(4px,env(safe-area-inset-bottom))}#tips .k{left:50%;bottom:22px;transform:translateX(-50%);display:none}
 body:not(.touch) #tips .k{display:block}body:not(.touch) :is(#tips .l,#tips .r){display:none}
+
+/* 試吃區：上面一張教學牌，學完之後可以換角色試 */
+.m-drill :is(#score,#pause svg){display:none}.m-drill #pause{width:auto;padding:0 13px}.m-drill #pause span{display:block}
+#coach{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+#coach>div:first-child{grid-column:1/-1;margin-right:76px;min-height:46px;padding:7px 13px 8px;border-radius:12px;border:2.5px solid var(--ink);background:var(--cream);box-shadow:0 3px 0 #0005;font-size:17px;line-height:1.3;text-wrap:balance}#coach b{font-weight:900}#coach small{display:block;font-size:14px;font-weight:700;color:#6b4a35}#coach small:empty,#coach i:empty{display:none}
+#coach i{display:flex;gap:6px;margin-top:6px}#coach u{width:9px;height:9px;border-radius:5px;background:#1c223033}#coach u.on{background:var(--print)}#coach u.now{width:26px;background:var(--lemon);box-shadow:0 0 0 2px var(--ink)}
+#line{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;padding:2px 4px;border-radius:12px;background:#1c2230b8;pointer-events:auto}#line button{height:44px;display:grid;place-items:center;border-radius:9px}#line img{width:min(100%,40px);aspect-ratio:1;object-fit:contain;filter:saturate(.75)}#line [aria-checked=true]{background:var(--lemon)}#line [aria-checked=true] img{filter:none}
+#fight{pointer-events:auto;height:48px;padding:0 15px;border-radius:13px;background:var(--lemon);border:2.5px solid var(--ink);box-shadow:0 3px 0 var(--ink);font-weight:900;font-size:17px}
+[data-hint=L] #stickL::after,[data-hint=R] #stickR::after,[data-hint=S] #stickS::after{content:"";position:absolute;inset:-13px;border-radius:50%;border:5px solid var(--lemon);animation:hint 1s infinite}@keyframes hint{0%{transform:scale(.82);opacity:0}35%{opacity:1}to{transform:scale(1.12);opacity:0}}
+
+/* 口味色票 */
+#taste{position:absolute;z-index:1;width:102px;pointer-events:auto}body:not(.ready) #taste{visibility:hidden}
+#taste p{margin:0 0 3px;padding:4px 4px 5px;border-radius:11px;background:#1c2230d9;color:var(--cream);text-align:center;line-height:1.2}#taste b{display:block;font-size:16px;font-weight:900}#taste small{display:block;font-size:13px;font-weight:700;white-space:nowrap}
+#taste div{display:grid;grid-template-columns:1fr 1fr}#taste button{height:46px;display:grid;place-items:center;border-radius:50%}
+#taste i{position:relative;width:34px;height:34px;border-radius:50%;border:3px solid var(--ink);box-shadow:0 0 0 2px #fff6e055}#taste [aria-checked=true] i{box-shadow:0 0 0 4px var(--lemon)}
+#taste svg{position:absolute;right:-9px;bottom:-8px;width:21px;height:21px;padding:4px;border-radius:50%;background:var(--ink);fill:none;stroke:var(--cream);stroke-width:2.8;stroke-linecap:round}#taste svg rect{fill:var(--cream)}
 
 /* 招牌 */
 #board{position:relative;margin:max(12px,env(safe-area-inset-top)) auto 0;padding:12px 26px 13px;width:max-content;max-width:calc(100% - 124px);border-radius:16px;background:var(--red);border:3px solid var(--ink);box-shadow:0 5px 0 #0b1c20,inset 0 0 0 4px #ffb84a;text-align:center;color:var(--cream)}
@@ -92,11 +117,11 @@ body:not(.ready) #tabs{visibility:hidden}
 
 /* 點菜單 */
 #menu{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
-#menu>.side-btns{position:absolute;z-index:2;top:max(14px,env(safe-area-inset-top));right:10px;display:grid;gap:8px;pointer-events:auto}
+#menu>.side-btns{position:absolute;z-index:2;top:max(14px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));display:grid;gap:8px;pointer-events:auto}
 .ico{width:46px;height:46px;border-radius:13px;background:var(--ink);display:grid;place-items:center;color:var(--cream);font-weight:900;font-size:22px}.ico svg{width:24px;height:24px;fill:none;stroke:var(--cream);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.ico[aria-pressed=false]{opacity:.62}.ico .x{display:none}.ico[aria-pressed=false] .x{display:block}.ico[aria-pressed=false] .o{display:none}
-body:not(.ready) #slip>:not(.go){display:none}
+body:not(.ready) :is(#slip>:not(#foot),#try){display:none}
 .sheet{pointer-events:auto;background:var(--paper);color:var(--ink);box-shadow:0 -4px 24px #0006}
-#slip{width:100%;max-width:480px;margin:0 auto;padding:16px 16px max(14px,env(safe-area-inset-bottom));-webkit-mask:radial-gradient(circle 5px at 8px 0,#0000 97%,#000) -8px 0/16px 100%;mask:radial-gradient(circle 5px at 8px 0,#0000 97%,#000) -8px 0/16px 100%;overflow-y:auto;touch-action:pan-y;flex:0 1 auto;position:relative}
+#slip{width:100%;max-width:480px;margin:0 auto;padding:16px 16px 0;-webkit-mask:radial-gradient(circle 5px at 8px 0,#0000 97%,#000) -8px 0/16px 100%;mask:radial-gradient(circle 5px at 8px 0,#0000 97%,#000) -8px 0/16px 100%;overflow-y:auto;touch-action:pan-y;flex:0 1 auto;position:relative}
 #heroes{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;margin:0 -6px}
 #heroes button{position:relative;padding:2px 0 3px;border-radius:12px;font-weight:700;font-size:13px;line-height:1.25;color:#6b4a35;white-space:nowrap}#heroes img{display:block;width:108%;margin:0 -4%;max-width:58px;aspect-ratio:1;margin:auto;filter:saturate(.8);-webkit-user-drag:none;transition:transform .18s}
 #heroes [aria-checked=true]{color:var(--print);font-weight:900}#heroes [aria-checked=true] img{filter:none;transform:scale(1.12)}
@@ -118,13 +143,23 @@ body:not(.ready) #slip>:not(.go){display:none}
 #place,.heat,.rank,#next{flex:none}
 .heat{border-top:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;font-weight:900;color:var(--print);font-size:14px}
 #levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}#levels button{height:44px;border:2px solid #bf302780;border-radius:11px;font-weight:700;font-size:15px;color:#7a3a2a;display:flex;align-items:center;justify-content:center;gap:5px}#levels svg{height:19px;fill:#bf302766}#levels [aria-checked=true]{background:var(--print);border-color:var(--print);color:#fff;font-weight:900}#levels [aria-checked=true] svg{fill:var(--lemon)}
+#foot{display:flex;gap:10px;margin-top:11px;flex:none;position:sticky;bottom:0;z-index:1;background:var(--paper);padding-bottom:max(14px,env(safe-area-inset-bottom))}#foot .go{flex:1;margin:0}#try{flex:none;width:106px;height:58px;border-radius:15px;border:3px solid var(--ink);background:#fffaf0;box-shadow:0 5px 0 var(--ink);line-height:1.15}#try:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}#try small{display:block;font-size:13px;font-weight:700;color:#8a4a33}#try b{font-weight:900;font-size:21px;letter-spacing:.06em}#try .new,.fresh #try small:not(.new){display:none}.fresh #try{background:var(--print);color:#fff}.fresh #try .new{display:block;color:#ffe9a3}
 .go{display:block;width:100%;height:58px;margin-top:11px;border-radius:15px;background:var(--lemon);border:3px solid var(--ink);box-shadow:0 5px 0 var(--ink);font-weight:900;font-size:27px;line-height:1;letter-spacing:.08em}.go:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}.go:disabled{background:#e6d9b4;color:#7d735c;font-size:19px;letter-spacing:0}
 @media (max-height:660px) and (orientation:portrait){#stats{display:none}#tabs button{height:46px}}
-@media (max-height:700px) and (orientation:portrait){#slip{padding-top:12px}.move{font-size:14px;padding:4px 0;line-height:1.32}#slip h2{margin-top:6px;font-size:22px}.go{height:52px;margin-top:9px}#heroes img{max-width:56px}}
-@media (orientation:landscape){#board{margin-left:max(18px,env(safe-area-inset-left));max-width:none}#board h1{font-size:clamp(26px,7.6vh,54px)}#menu{display:block}#order{display:contents}#tabs{position:absolute;top:max(12px,env(safe-area-inset-top));flex-direction:column;gap:8px;padding:0;margin:0}#tabs button{flex:none;height:44px;padding:0 14px 0 11px;border-radius:12px;border-bottom:2.5px solid var(--ink);justify-content:flex-start}#slip{position:absolute;right:0;top:0;bottom:0;width:min(440px,54%);max-height:none;height:100%;margin:0;padding:14px max(66px,env(safe-area-inset-right)) 14px 24px;-webkit-mask:radial-gradient(circle 5px at 0 8px,#0000 97%,#000) 0 -8px/100% 16px;mask:radial-gradient(circle 5px at 0 8px,#0000 97%,#000) 0 -8px/100% 16px;display:flex;flex-direction:column;justify-content:safe center}#menu>.side-btns .ico{background:var(--print)}}
-@media (orientation:landscape) and (max-height:480px){#slip{padding-top:8px;padding-bottom:10px}#heroes img{max-width:44px}#slip h2{margin:4px 0 0;font-size:20px}#stats{margin:2px 0 4px}.move{padding:3px 0;font-size:14px;line-height:1.3}.heat{padding-top:6px}#levels button{height:38px}.go{height:46px;margin-top:8px;font-size:23px}.stick{width:112px;height:112px}#stickS{width:78px;height:78px;bottom:calc(max(30px,env(safe-area-inset-bottom) + 18px) + 78px)}#tips .l{bottom:150px;width:112px}#toast{bottom:22px}#count b{font-size:40px}}
-body:not(.touch) #toast{bottom:64px}
-@media (min-width:900px) and (min-height:620px){#slip{width:548px;padding-inline:32px 78px}#heroes img{max-width:none}#heroes button{font-size:15px}#slip h2{font-size:32px;margin-top:16px}#slip h2 small{font-size:17px}.move{font-size:16px;padding:10px 0}#stats{margin:10px 0 14px;font-size:15px}#free,#ranked{height:142px}#ranked{display:grid;align-content:space-between}#place{height:66px}#place canvas{height:52px}#next{margin-top:0;height:64px}.go{margin-top:16px}.tag b{font-size:15px}.num{font-size:21px}#mini{width:120px}}
+@media (max-height:700px) and (orientation:portrait){#taste{width:77px}#taste p{padding:2px 0 3px}#taste b{font-size:14px}#taste small{font-size:12px}#taste button{height:42px}#taste i{width:30px;height:30px}#taste svg{width:19px;height:19px}#slip{padding-top:12px}.move{font-size:14px;padding:4px 0;line-height:1.32}#slip h2{margin-top:6px;font-size:22px}.go,#try{height:52px}.go,#foot{margin-top:9px}#heroes img{max-width:56px}}
+@media (orientation:landscape){#board{margin-left:max(18px,env(safe-area-inset-left));max-width:none}#board h1{font-size:clamp(26px,7.6vh,54px)}#menu{display:block}#order{display:contents}#tabs{position:absolute;top:max(12px,env(safe-area-inset-top));flex-direction:column;gap:8px;padding:0;margin:0}#tabs button{flex:none;height:44px;padding:0 14px 0 11px;border-radius:12px;border-bottom:2.5px solid var(--ink);justify-content:flex-start}#slip{--e:max(10px,env(safe-area-inset-right));position:absolute;right:0;top:0;bottom:0;width:calc(min(440px,54%) + var(--e) - 10px);max-width:none;max-height:none;height:100%;margin:0;padding:14px calc(var(--e) + 56px) 0 24px;-webkit-mask:radial-gradient(circle 5px at 0 8px,#0000 97%,#000) 0 -8px/100% 16px;mask:radial-gradient(circle 5px at 0 8px,#0000 97%,#000) 0 -8px/100% 16px;display:flex;flex-direction:column;justify-content:safe center}#menu>.side-btns .ico{background:var(--print)}}
+@media (orientation:landscape) and (max-height:480px){#slip{padding-top:8px}#foot{padding-bottom:10px}#tabs button{font-size:15px;padding:0 10px 0 7px;gap:4px;height:42px}#tabs [aria-selected=true]{font-size:15px}#tabs svg{width:21px;height:21px}#heroes img{max-width:44px}#slip h2{margin:4px 0 0;font-size:20px}#stats{margin:2px 0 4px}.move{padding:3px 0;font-size:14px;line-height:1.3}.heat{padding-top:6px}#levels button{height:38px}.go,#try{height:46px}.go,#foot{margin-top:8px}.go{font-size:23px}#try b{font-size:18px}#try small{font-size:12px}.stick{width:112px;height:112px}#stickS{width:78px;height:78px;bottom:calc(max(30px,env(safe-area-inset-bottom) + 18px) + 78px)}#tips .l{bottom:150px;width:112px}#toast{bottom:22px}#count b{font-size:40px}}
+body:not(.touch) #toast,body.big:not(.touch) #toast{bottom:64px}
+/* 橫向手機：教學牌靠左，不要擋到前面的練習凳 */
+@media (orientation:landscape) and (max-height:480px){#coach{right:auto;width:min(370px,45%);gap:6px}#coach>div:first-child{grid-column:1;margin-right:0;padding:5px 11px 6px;font-size:16px;min-height:44px}#coach:has(#fight[hidden])>div:first-child{grid-column:1/-1}#coach #line{grid-column:1/-1;grid-row:2}#coach small{font-size:13px}#line button{height:40px}#fight{height:46px;font-size:16px;padding:0 13px}}
+/* 平板和電腦：點菜單放大，橫放時角色排成兩排 */
+@media (min-width:700px) and (min-height:600px){#order{max-width:620px}#slip{max-width:620px;padding-inline:26px}#tabs button{height:58px;font-size:19px}#tabs [aria-selected=true]{font-size:20px}#tabs svg{width:29px;height:29px}#heroes img{max-width:74px}#heroes button{font-size:16px;border-radius:16px}#slip h2{font-size:33px;margin-top:14px}#slip h2 small{font-size:18px}.move{font-size:17px;padding:9px 0}.move>em{font-size:16px}#stats{margin:8px 0 12px;font-size:16px;gap:18px}#stats i{height:11px}#free,#ranked{height:146px}#ranked{display:grid;align-content:space-between}#place{height:70px;padding-inline:12px;grid-template-columns:52px minmax(0,1fr) auto}#place canvas{height:56px}#place b{font-size:20px}#place small{font-size:16px}#place em{font-size:16px;padding:9px 15px}.heat{font-size:16px}#levels button{height:50px;font-size:17px}#next{margin-top:0;height:66px;grid-template-columns:52px minmax(0,1fr)}#next canvas{height:54px}#next b{font-size:18px}#next p{font-size:15px}#next img{width:30px;height:30px}.go,#try{height:66px}.go{font-size:31px}.go,#foot{margin-top:16px}#try{width:136px}#try b{font-size:25px}#try small{font-size:15px}.ico{width:54px;height:54px}.rank b{font-size:21px}.rank small{font-size:15px}}
+@media (min-width:900px) and (min-height:600px) and (orientation:landscape){#slip{width:min(560px,48%);padding-inline:34px 86px}#tabs button{height:52px;padding-inline:14px 18px}#heroes{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 8px}#heroes img{max-width:min(88px,10.5vh)}#heroes [aria-checked=true] img{transform:scale(1.08)}#heroes [aria-checked=true]::after{inset:-2px 10% -2px}}
+@media (min-width:900px) and (min-height:600px) and (max-height:700px) and (orientation:landscape){#heroes{grid-template-columns:repeat(8,minmax(0,1fr));gap:2px}#heroes [aria-checked=true]::after{inset:-1px 1px -1px}}
+
+@media (orientation:landscape) and (max-width:740px){#tabs button,#tabs [aria-selected=true]{font-size:14px}#tabs{margin-left:-5px}}
+@media (orientation:landscape) and (max-height:380px){#stats{display:none}#free,#ranked{height:114px}#place{height:52px}#rankNow{padding-top:3px}#rankNow .lamp{height:50px;width:46px}#next{height:54px;margin-top:3px}#next canvas{height:42px}}
+@media (orientation:portrait) and (min-width:700px) and (min-height:900px){#board h1{font-size:64px;-webkit-text-stroke-width:10px}#board{padding:16px 36px 17px;border-radius:20px}#board p{font-size:19px}#board::before{border-width:6px;border-radius:14px}}
 
 /* 說明、暫停、結帳單 */
 .mask,#over{z-index:5}
@@ -148,17 +183,40 @@ body:not(.touch) #toast{bottom:64px}
 #bill img{width:36px;height:36px;vertical-align:middle;margin-right:4px}#bill th span{vertical-align:middle}#bill .me{background:#ffd23f8c}#bill .t0 th span{color:#1763ad}#bill .t1 th span{color:#bf3027}#bill .cut td{height:0;padding:0;border-bottom:1.5px dashed #bf302780}
 #bill .no{text-align:center;width:44px}.solo #bill img{width:30px;height:30px}.solo #bill tr:not(:first-child) .no{font-weight:900;font-size:16px}
 #rankUp{margin:6px 0 8px;padding:8px 58px 8px 8px;border-radius:12px;background:#fffaf0;border:2px solid #bf302766;transition:background .3s,border-color .3s}#rankUp.glow{background:#ffe9a3;border-color:#e3a318}#rankUp small{white-space:nowrap}#rankUp strong{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-weight:900;font-size:24px;font-variant-numeric:tabular-nums}#rankUp .up{color:#1d7f3f}#rankUp .down{color:#a8322a}
-#bill mark{margin-left:6px;font-size:13px;font-weight:900;background:var(--print);color:#fff;border-radius:6px;padding:0 6px;vertical-align:middle}#wins{font-size:14px;margin:8px 0 0!important;color:#8a4a33}
-@media (max-height:700px) and (orientation:portrait){#over .paper{padding:18px 18px 20px}#over h2{font-size:34px}#over p{margin-bottom:5px}#rankUp{margin:4px 0 5px;padding-block:5px}.solo #bill img{width:26px;height:26px}#wins{margin-top:5px!important}#over .two{margin-top:11px}}
+#bill mark{margin-left:6px;font-size:13px;font-weight:900;background:var(--print);color:#fff;border-radius:6px;padding:0 6px;vertical-align:middle}
+/* 集點卡 */
+#card{margin-top:9px;padding:6px 10px 9px;border-radius:12px;background:#fffaf0;border:2px solid #bf302766;transition:background .3s,border-color .3s}#card.glow{background:#ffe9a3;border-color:#e3a318}
+#over #card p{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 6px;font-size:14px;font-weight:700;color:#8a4a33;white-space:nowrap;min-height:24px}#card b{font-weight:900;color:var(--ink)}#card span{display:flex;align-items:center;gap:7px}#card button{height:30px;padding:0 12px;border-radius:9px;background:var(--print);color:#fff;font-weight:900;position:relative}#card button::after{content:"";position:absolute;inset:-9px -6px}
+#card i{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:3px;align-items:center}#card u{aspect-ratio:1;border-radius:50%;border:1.5px dashed #bf302799}#card u.on{border:0;background:radial-gradient(circle,#fffaf0 0 20%,var(--print) 24%)}#card u.gift{border:2.5px solid var(--c);background:#fff;scale:1.24;box-shadow:0 0 0 1.5px #1c223099}#card u.gift.on{border:0;background:radial-gradient(circle,#fffaf0 0 20%,var(--c) 24%);box-shadow:0 0 0 1.5px var(--ink)}
+@media (max-height:700px) and (orientation:portrait){#over .paper{padding:18px 18px 20px}#over h2{font-size:34px}#over p{margin-bottom:5px}#rankUp{margin:4px 0 5px;padding-block:5px}.solo #bill img{width:26px;height:26px}#card{margin-top:6px;padding-block:3px 7px}#over #card p{margin-bottom:3px}#over .two{margin-top:11px}}
 /* 橫向手機：左邊成績和按鈕、右邊帳單 */
 @media (orientation:landscape) and (max-height:480px){#over .paper{width:min(780px,100%);padding:20px 22px 22px;display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);grid-template-rows:repeat(6,auto) 1fr;column-gap:24px}#over .paper>*{grid-column:1}#over #bill{grid-column:2;grid-row:1/8;align-self:center}#over h2{font-size:32px}#over #overS{font-size:15px;line-height:1.35}#bill img,.solo #bill img{width:27px;height:27px}#bill{font-size:14px}#bill :is(td,th){padding-block:0}#over .go{height:46px;font-size:21px;letter-spacing:.03em}#over .two{margin-top:12px}#over .two button{height:42px}.mask{padding:8px}.mask .sheet{width:min(620px,100%);padding:14px 20px 18px}.mask li{margin-bottom:2px;font-size:15px}.mask h2{font-size:22px;margin-bottom:4px}.mask p{margin-top:6px;padding-top:6px;font-size:14px}}
+
+/* 平板和大螢幕：視窗、帳單、血條、數字、記分牌、搖桿都放大 */
+.big .mask .sheet{width:min(640px,100%);padding:30px 32px 32px}.big :is(.mask,#over) h2{font-size:36px;margin-bottom:16px}.big .mask ol{font-size:19px}.big .mask p{font-size:18px;margin-top:14px;padding-top:14px}.big #pauseBox .sheet{width:min(500px,100%)}.big :is(.opts,.two) button{height:56px;font-size:18px}
+.big #modes{gap:10px}.big #modes button{font-size:17px;padding:11px 0 8px}.big #modes svg{width:42px;height:42px}.big #placeBox #modeRule{font-size:18px;margin:16px 0}.big #maps{gap:10px}.big #maps button{font-size:16px;padding-block:9px 7px;gap:8px}.big #maps canvas{height:min(188px,24vh)}.big #maps .dice{width:78px;height:78px}
+.big #over .paper{width:min(620px,100%);padding:34px 32px 36px}.big #over h2{font-size:52px;margin-bottom:4px}.big #over p{font-size:18px}.big #bill{font-size:19px}.big #bill tr:first-child :is(th,td){font-size:15px}.big #bill :is(td,th){padding-block:4px}.big #bill img{width:46px;height:46px;margin-right:8px}.big .solo #bill img{width:40px;height:40px}.big #bill .no{width:60px}.big .solo #bill tr:not(:first-child) .no{font-size:19px}.big #bill mark{font-size:15px}.big #over #card p{font-size:16px;margin-bottom:9px}.big #card{padding:10px 14px 13px}.big #card i{gap:4px}
+
+.big .num{font-size:24px;-webkit-text-stroke-width:5px}
+.big .side{width:136px;padding:7px 12px 8px;gap:4px 9px}.big .side b{font-size:31px}.big .side small{font-size:16px}.big .side :is(u,s){height:8px;border-radius:4px}.big.m-zone .side{padding-inline:9px}.big.m-zone .side b{font-size:26px}.big #clock{width:82px;font-size:25px}.big #score{border-radius:15px;border-width:3px}
+.big #pause{width:58px;height:58px;right:max(14px,env(safe-area-inset-right));border-radius:15px}.big #pause svg{width:25px}.big.m-drill #pause{width:auto;padding:0 18px}.big #pause span{font-size:19px}
+.big #count{top:calc(max(8px,env(safe-area-inset-top)) + 74px);width:360px}.big #count b{font-size:68px}.big #count span{font-size:18px;padding:3px 14px}
+.big #toast{font-size:25px;padding:8px 24px;border-radius:15px;bottom:302px}.big #arrow{width:68px;height:68px;margin:-34px}.big #arrow b{font-size:18px}.big #arrow:is(.ball,.spot){width:54px;height:54px;margin:-27px}
+.big #dead span{font-size:20px}.big #dead b{font-size:96px}.big #mini{width:128px}
+.big .stick{width:158px;height:158px}.big .stick i{width:72px;height:72px;margin:-36px}.big .stick svg{width:37px;height:37px}.big .kick .foot{width:42px;height:42px}
+.big #stickL{left:max(38px,env(safe-area-inset-left));bottom:max(46px,calc(env(safe-area-inset-bottom) + 26px))}.big #stickR{right:max(38px,env(safe-area-inset-right));bottom:max(46px,calc(env(safe-area-inset-bottom) + 26px))}
+.big #stickS{width:108px;height:108px;right:calc(max(38px,env(safe-area-inset-right)) + 146px);bottom:calc(max(46px,env(safe-area-inset-bottom) + 26px) + 112px)}.big #stickS i{width:72px;height:72px}
+.big #tips{font-size:17px}.big #tips .l{left:max(38px,env(safe-area-inset-left));bottom:214px;width:158px}.big #tips .r{right:30px;bottom:max(10px,env(safe-area-inset-bottom))}
+.big #coach{left:0;right:0;margin:0 auto;width:min(620px,100% - 200px)}.big #coach>div:first-child{margin-right:0;padding:10px 18px 12px;font-size:21px;border-width:3px;border-radius:15px;text-align:center}.big #coach small{font-size:16px}.big #coach i{justify-content:center;margin-top:8px}.big #line button{height:54px}.big #line img{width:min(100%,50px)}.big #fight{height:58px;font-size:20px;padding:0 20px}
+.big #taste{width:128px}.big #taste b{font-size:19px}.big #taste small{font-size:15px}.big #taste button{height:60px}.big #taste i{width:45px;height:45px}.big #taste svg{width:25px;height:25px}
+@media (orientation:landscape) and (min-width:900px){.big #over .paper{width:min(980px,100%);display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);grid-template-rows:repeat(6,auto) 1fr;column-gap:36px}.big #over .paper>*{grid-column:1}.big #over #bill{grid-column:2;grid-row:1/8;align-self:center}}
 
 /* 布簾轉場 */
 #curtain{position:absolute;inset:0;z-index:9;display:flex;overflow:hidden}
 #curtain i{flex:1;margin:0 1px;height:100%;background:linear-gradient(#c22c22,#d9362b 30%,#d9362b 78%,#b3261e);border-inline:3px solid var(--ink);border-bottom:10px solid var(--lemon);box-shadow:inset 9px 0 0 #0000001f,inset -9px 0 0 #ffffff14;display:grid;place-items:center;transform:translateY(-102%)}
-#curtain b{font:400 min(24vw,44vh)/1 "WDXL Lubrifont TC",var(--round);color:var(--cream);-webkit-text-stroke:min(1.6vw,10px) var(--ink);paint-order:stroke fill;margin-bottom:6vh}
+#curtain b{font:400 min(24vw,44vh)/1 "Yeshi Sign","WDXL Lubrifont TC",var(--round);color:var(--cream);-webkit-text-stroke:min(1.6vw,10px) var(--ink);paint-order:stroke fill;margin-bottom:6vh}
 #curtain p{position:absolute;left:50%;bottom:19%;transform:translateX(-50%);margin:0;padding:6px 20px;border-radius:12px;background:var(--ink);color:var(--lemon);font-weight:900;font-size:22px;white-space:nowrap}
-@media (orientation:landscape){#mini{top:max(8px,env(safe-area-inset-top))}#curtain p{bottom:9%}#curtain b{margin-bottom:9vh}}
+@media (orientation:landscape){#combo{top:max(13%,60px)}#mini{top:max(8px,env(safe-area-inset-top))}.touch.big #toast{bottom:64px}#curtain p{bottom:9%}#curtain b{margin-bottom:9vh}}
 </style>
 </head>
 <body>
@@ -169,19 +227,20 @@ body:not(.touch) #toast{bottom:64px}
 
   <!-- 對戰介面 -->
   <div id="hud" hidden>
-    <div id="ouch"></div>
+    <div id="ouch"></div><div id="low" hidden></div>
     <div id="score">
       <div class="side t0" id="s0"><small>我方</small><b>0</b><p><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><s></s></p></div>
       <div id="clock">3:00</div>
       <div class="side t1" id="s1"><b>0</b><small>敵方</small><p><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><s></s></p></div>
     </div>
-    <button id="pause" aria-label="暫停"><svg viewBox="0 0 20 20"><rect x="3" y="2" width="5" height="16" rx="1.5"/><rect x="12" y="2" width="5" height="16" rx="1.5"/></svg></button>
+    <button id="pause" aria-label="暫停"><svg viewBox="0 0 20 20"><rect x="3" y="2" width="5" height="16" rx="1.5"/><rect x="12" y="2" width="5" height="16" rx="1.5"/></svg><span>離開</span></button>
+    <div id="coach" hidden><div role="status"><b></b><small></small><i></i></div><div id="line" role="radiogroup" aria-label="換角色"></div><button id="fight">去開戰</button></div>
     <canvas id="mini" width="100" height="140" hidden></canvas>
     <div id="count" hidden><b>15</b><span></span></div>
     <div id="toast" role="status"></div>
     <div id="arrow" hidden><svg viewBox="0 0 40 40"><path d="M36 20 14 7v26z"/></svg><b></b></div>
     <div id="dead" hidden><span></span><b>3</b></div>
-    <div id="big"></div>
+    <div id="big"></div><div id="combo"></div>
     <div class="stick" id="stickL"><i></i></div>
     <div class="stick" id="stickR"><i><svg viewBox="0 0 30 30" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="15" cy="15" r="8"/><path d="M15 2v7M15 21v7M2 15h7M21 15h7"/></svg><svg class="foot" viewBox="0 0 30 30"><circle cx="18.5" cy="11.5" r="8" fill="#d2a78d" stroke="#1c2230" stroke-width="2.6"/><path d="M3 26l6-6M3 18l4-4M11 27l4-4" stroke="#1c2230" stroke-width="2.8" stroke-linecap="round"/></svg></i></div>
     <div class="stick" id="stickS"><i><svg viewBox="0 0 30 30" fill="#1c2230"><path d="M17 2 6 17h7l-2 11 13-17h-8z"/></svg></i></div>
@@ -196,6 +255,7 @@ body:not(.touch) #toast{bottom:64px}
       <button class="ico" data-toggle="sfx" aria-label="音效"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5z" fill="#fff6e0"/><path class="o" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="x" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
       <button class="ico" data-toggle="music" aria-label="音樂"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5" fill="#fff6e0"/><circle cx="16.5" cy="15" r="2.5" fill="#fff6e0"/><path class="x" d="M3 3l18 18"/></svg></button>
     </div>
+    <div id="taste"><p></p><div role="radiogroup" aria-label="口味"></div></div>
     <div id="order">
     <div id="tabs" role="tablist" aria-label="玩法">
       <button role="tab" data-id="free"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2230" stroke-linecap="round"><path d="M4.5 3.5 20 20M19.5 3.5 4 20" stroke-width="5.4"/><path d="M4.5 3.5 20 20" stroke="#ffd23f" stroke-width="2.4"/><path d="M19.5 3.5 4 20" stroke="#e23b2e" stroke-width="2.4"/></svg>自由對戰</button>
@@ -219,7 +279,7 @@ body:not(.touch) #toast{bottom:64px}
         <div class="rank" id="rankNow"></div>
         <div id="next"><canvas></canvas><div><b></b><p></p></div></div>
       </div>
-      <button class="go" id="go" disabled>擺攤中…</button>
+      <div id="foot"><button id="try"><small>練習場</small><small class="new">第一次玩？</small><b>試吃</b></button><button class="go" id="go" disabled>擺攤中…</button></div>
     </div>
     </div>
   </div>
@@ -242,12 +302,13 @@ body:not(.touch) #toast{bottom:64px}
       <li>打中敵人會累積大招，集滿就按黃色按鈕放出來。</li>
       <li>躲進白色蒸氣，敵人就看不到你；一出手就會曝光。</li>
       <li>三秒沒打架會自動回血，血少了先躲一下。</li>
-      <li>塑膠籃擋得住子彈，但是會被某些大招撞破；餐車打不破。</li>
-      <li>四種模式的規則寫在「換場地」裡。</li>
-      <li>排位賽會自動抽模式和地圖，贏了加分升段位，段位越高電腦越強。中途離開算輸。</li>
+      <li>塑膠籃擋得住子彈，有些大招撞得破；餐車打不破。</li>
+      <li>每局打完會蓋集點卡，集到 5、12、20 點解鎖新口味，強度一樣。</li>
+      <li>排位賽自動抽模式和地圖，段位越高電腦越強，中途離開算輸。</li>
     </ol>
     <p><b>手機</b>：左邊拖曳移動。右邊點一下自動瞄準，拖曳再放開可以自己瞄，拖回中心就取消。</p>
     <p><b>電腦</b>：WASD 移動，滑鼠左鍵攻擊，空白鍵或右鍵放大招，P 暫停。</p>
+    <p id="pin" hidden><b>想全螢幕玩</b>：在瀏覽器的「分享」選單按「加入主畫面」，從主畫面打開就是全螢幕，沒網路也能玩。iPhone 和 iPad 會把兩邊的紀錄分開存，段位和集點會從頭算。</p>
     <button class="go" id="howOk">知道了</button>
   </div></div>
 
@@ -262,7 +323,7 @@ body:not(.touch) #toast{bottom:64px}
     <h2 id="overT"></h2><p id="overS"></p>
     <div class="rank" id="rankUp" hidden></div>
     <table id="bill"></table>
-    <p id="wins"></p>
+    <div id="card"></div>
     <button class="go" id="again">再來一局</button>
     <div class="two"><button id="home" style="grid-column:1/-1">換角色</button></div>
   </div></div>
@@ -292,6 +353,7 @@ const MODES = {
   solo: { name: '最後一攤', aim: '吃辣椒變強，撐到最後一攤', rule: '8 攤各打各的，倒下就出局。打破食材箱吃辣椒變強，別被油煙追上。', time: 170, respawn: 0, dmg: .6 }
 };
 const MODE_IDS = Object.keys(MODES);
+MODES.drill = { name: '試吃', aim: '', rule: '', time: 1e9, respawn: 1.6, dmg: 1, seats: [[8.5, 23.5]] };      // 練習場，不會出現在選場地裡
 
 // 地形代號：. 地板  X 塑膠籃（大招可打破）  S 餐車（打不破）  t 矮桌（擋路不擋子彈）
 //           ~ 蒸氣（可以躲）  M 代幣機  B 食材箱（打破掉辣椒）  1 最後一攤的出生點
@@ -501,6 +563,25 @@ const MAPS = {
       '.........................'] }
   ]
 };
+// 試吃用的練習場。dolls 是練習凳的位置，第三個數字是左右移動的距離
+const DRILL = {
+  id: 'drill', mode: 'drill', name: '試吃區', floor: 'terrazzo', dolls: [[8.5, 16, 0], [4.5, 13, 2], [13.4, 14.4, 0]], goal: [8.5, 19.5, 1.1], hide: [3.5, 21.5, 1.6], rows: [
+    'S...............S',
+    '.................',
+    '............XXX..',
+    '.................',
+    '..X...........X..',
+    '..X...........X..',
+    '.................',
+    '..~~.........tt..',
+    '.~~~~............',
+    '.~~~~............',
+    '..~~.............',
+    '.................',
+    '.................',
+    '.................'
+  ]
+};
 const ALL_MAPS = MODE_IDS.flatMap(mode => MAPS[mode].map(m => Object.assign(m, { mode })));
 const mapById = id => ALL_MAPS.find(m => m.id === id) || ALL_MAPS[0];
 const useSize = (w, h) => { W = w; H = h; };
@@ -585,6 +666,7 @@ const HEROES = {
   }
 };
 const HERO_IDS = Object.keys(HEROES);
+const DUMMY = { name: '練習凳', food: '', role: '', hp: 4200, speed: 1.6, reload: 1, cool: 1, range: 0, need: 1, atk: {}, sup: {}, ai: {} };      // 試吃用的假人
 
 // 難度只影響電腦的反應、準度、走位，不改血量和傷害。
 const LEVELS = {
@@ -606,7 +688,7 @@ function makeRandom(seed) {               // 可重現的亂數
 }
 
 class Sim {
-  // roster: [{hero, team, human}]，team 0 是我方（下方），1 是敵方（上方）；最後一攤每個人自成一隊（0~7）
+  // roster: [{hero, team, human, flavor}]，team 0 是我方（下方），1 是敵方（上方）；最後一攤每個人自成一隊（0~7）
   constructor({ seed = 1, roster, foeLevel = 'normal', allyLevel = 'normal', map = ALL_MAPS[0] }) {
     this.rnd = makeRandom(seed); this.map = map; this.mode = map.mode; this.rule = MODES[map.mode];
     this.grid = makeGrid(map); useSize(map.w, map.h);
@@ -617,11 +699,11 @@ class Sim {
     this.threat = Array.from({ length: teams }, field); this.threatAt = -1; this.dist = field(); this.from = new Int16Array(W * H); this.uid = 1;
     const seat = [0, 0], starts = map.starts.map(p => [this.rnd(), p]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
     this.units = roster.map((r, id) => {
-      const h = HEROES[r.hero], solo = this.mode === 'solo', p = solo ? starts[id % starts.length] : (map.seats || this.rule.seats)[seat[r.team]++];
-      const home = r.team && !solo ? { x: W - p[0], y: H - p[1] } : { x: p[0], y: p[1] };
+      const h = HEROES[r.hero] || DUMMY, solo = this.mode === 'solo', doll = r.team && map.dolls, p = solo ? starts[id % starts.length] : (doll || map.seats || this.rule.seats)[seat[r.team]++];
+      const home = r.team && !solo && !doll ? { x: W - p[0], y: H - p[1] } : { x: p[0], y: p[1] };
       const lv = typeof r.level === 'object' ? r.level : LEVELS[r.level || (r.team ? foeLevel : allyLevel)], face = home.y < H / 2 ? Math.PI / 2 : -Math.PI / 2;
       return {
-        id, team: r.team, hero: r.hero, h, human: !!r.human, home, field: field(),
+        id, team: r.team, hero: r.hero, flavor: r.flavor || 0, h, human: !!r.human, sway: doll ? p[2] : 0, home, field: field(),
         x: home.x, y: home.y, px: home.x, py: home.y, vx: 0, vy: 0, mx: 0, my: 0, face, faceLock: 0,
         max: h.hp * this.bulk(h), hp: h.hp * this.bulk(h), ammo: 3, super: 0, cool: 0, alive: true, respawn: 0, shield: this.mode === 'solo' ? 3 : 1, armor: 0, armorT: 0, calm: 9, healTick: 0, place: 0,
         slow: 0, stun: 0, reveal: 0, dash: null, leap: null, push: null, burst: null, tokens: 0, hidden: false, seen: 0,
@@ -673,7 +755,7 @@ class Sim {
     this.separate();
     this.moveShots(dt); this.moveLobs(dt); this.tickZones(dt);
     this.updateHidden();
-    if (this.ball) this.tickBall(dt); else if (this.spots) this.tickZone(dt); else { this.pickTokens(dt); if (this.safe) this.tickSolo(dt); else this.checkWin(dt); }
+    if (this.mode === 'drill') return; if (this.ball) this.tickBall(dt); else if (this.spots) this.tickZone(dt); else { this.pickTokens(dt); if (this.safe) this.tickSolo(dt); else this.checkWin(dt); }
   }
 
   tickUnit(u, dt, input) {
@@ -689,7 +771,7 @@ class Sim {
     u.reveal = Math.max(0, u.reveal - dt); u.cool = Math.max(0, u.cool - dt); u.faceLock = Math.max(0, u.faceLock - dt);
     u.calm += dt; if (u.armor > 0 && (u.armorT -= dt) <= 0) u.armor = 0;
     if (u.ammo < 3) u.ammo = Math.min(3, u.ammo + dt / u.h.reload);
-    if (u.super < 1) this.charge(u, dt * .01);
+    if (u.super < 1) this.charge(u, dt * (this.mode === 'drill' && u.human ? .16 : .01));
     // 三秒沒打架就開始回血
     if (u.calm > 3 && u.hp < u.max) {
       if ((u.healTick -= dt) <= 0) { u.healTick = 1; this.heal(u, u.max * .13, null); }
@@ -698,11 +780,14 @@ class Sim {
     u.mx = u.my = 0;
     if (u.leap) return this.moveLeap(u, dt);
     if (u.stun <= 0 && !u.dash) {
-      if (u.human) this.readHuman(u, input); else this.runAI(u, dt);
+      if (u.human) this.readHuman(u, input); else if (u.h === DUMMY) this.runDummy(u); else this.runAI(u, dt);
     }
     if (u.burst) this.runBurst(u, dt);
     this.moveUnit(u, dt);
   }
+
+  // 練習凳：左右慢慢晃，一下子沒被打就補滿血
+  runDummy(u) { if (u.sway) u.mx = clamp(u.home.x + Math.sin(this.time * 1.1) * u.sway - u.x, -1, 1); if (u.calm > 1.8 && u.hp < u.max) this.heal(u, u.max, null); }
 
   readHuman(u, input) {
     if (!input) return;
@@ -1548,26 +1633,32 @@ const shapes = {
   ring: (R, r, arc = TAU, a = 20, b = 7) => new THREE.TorusGeometry(R, r, b, a, arc),
   pill: (r, h, a = 14) => new THREE.CapsuleGeometry(r, h, 5, a)
 };
+// 同尺寸的形狀只做一次，重複拿來用（做好之後不會再改它）
+for (const k of Object.keys(shapes)) { const make = shapes[k], done = new Map(); shapes[k] = (...a) => { const id = a.join(); return done.get(id) || done.set(id, make(...a)).get(id); }; }
+// 描邊要往哪裡撐：同一個位置的頂點把法線加起來，邊角才不會裂開
+function outward(geo) {
+  if (geo.userData.out) return geo.userData.out;
+  const P = geo.attributes.position, N = geo.attributes.normal, sum = new Map(), out = new Float32Array(P.count * 3), at = [], v = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) { const k = Math.round(P.getX(i) * 2e3) * 1e10 + Math.round(P.getY(i) * 2e3) * 1e5 + Math.round(P.getZ(i) * 2e3), a = sum.get(k) || sum.set(k, new THREE.Vector3()).get(k); a.add(v.fromBufferAttribute(N, i)); at.push(a); }
+  at.forEach((a, i) => { v.copy(a).normalize().toArray(out, i * 3); }); return geo.userData.out = out;
+}
 
 // 把很多零件黏成一個模型（一次畫完，手機才跑得順）
 class Kit {
-  constructor() { this.p = []; this.n = []; this.c = []; this.o = []; this.i = []; }
+  constructor(swap) { this.p = []; this.n = []; this.c = []; this.o = []; this.i = []; this.swap = swap; }          // swap：換口味時的顏色對照表
   // t: {x,y,z 位置; rx,ry,rz 旋轉; sx,sy,sz,s 縮放; flat:true 不描邊}
   add(geo, color, t = {}) {
     const m = new THREE.Matrix4().compose(
       new THREE.Vector3(t.x || 0, t.y || 0, t.z || 0),
       new THREE.Quaternion().setFromEuler(new THREE.Euler(t.rx || 0, t.ry || 0, t.rz || 0, 'YXZ')),
       new THREE.Vector3((t.sx || 1) * (t.s || 1), (t.sy || 1) * (t.s || 1), (t.sz || 1) * (t.s || 1)));
-    const nm = new THREE.Matrix3().getNormalMatrix(m), P = geo.attributes.position, N = geo.attributes.normal, base = this.p.length / 3;
-    const v = new THREE.Vector3(), key = i => `${Math.round(P.getX(i) * 2e3)},${Math.round(P.getY(i) * 2e3)},${Math.round(P.getZ(i) * 2e3)}`;
-    const sum = new Map();
-    if (!t.flat) for (let i = 0; i < P.count; i++) { const k = key(i), a = sum.get(k) || sum.set(k, new THREE.Vector3()).get(k); a.add(v.fromBufferAttribute(N, i)); }
-    const col = new THREE.Color(color);
+    const nm = new THREE.Matrix3().getNormalMatrix(m), P = geo.attributes.position, N = geo.attributes.normal, base = this.p.length / 3, out = t.flat ? null : outward(geo), v = new THREE.Vector3();
+    const col = new THREE.Color(this.swap?.[color] || color);
     for (let i = 0; i < P.count; i++) {
       v.fromBufferAttribute(P, i).applyMatrix4(m); this.p.push(v.x, v.y, v.z);
       v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); this.n.push(v.x, v.y, v.z);
       this.c.push(col.r, col.g, col.b);
-      if (t.flat) this.o.push(0, 0, 0); else { v.copy(sum.get(key(i))).applyMatrix3(nm).normalize(); this.o.push(v.x, v.y, v.z); }
+      if (t.flat) this.o.push(0, 0, 0); else { v.fromArray(out, i * 3).applyMatrix3(nm).normalize(); this.o.push(v.x, v.y, v.z); }
     }
     if (geo.index) for (let i = 0; i < geo.index.count; i++) this.i.push(geo.index.getX(i) + base); else for (let i = 0; i < P.count; i++) this.i.push(i + base);
     return this;
@@ -1706,9 +1797,17 @@ const LOOKS = {
   }
 };
 
+// 試吃用的練習凳：疊起來的塑膠凳，貼一張靶
+LOOKS.stool = (k, T) => {
+  const b = k.body; for (const [y, w, c] of [[.27, .86, '#e23b2e'], [.62, .8, '#3f9fd8'], [.95, .74, '#f2b632']]) { b.add(B.box(w * .82, .1, w * .82, .045), c, { y: y + .13 }).add(B.box(w * .7, .05, w * .7, .02, 1), c, { y: y - .1, flat: true }); for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.add(B.tube(.05, .065, .32, 8), c, { x: sx * w * .33, z: sz * w * .33, y: y - .05, rz: sx * .1, rx: -sz * .1 }); }
+  b.add(B.tube(.34, .34, .07, 22), '#fff6e2', { y: .72, z: .42, rx: Math.PI / 2 }).add(B.tube(.25, .25, .02, 20), '#e23b2e', { y: .72, z: .462, rx: Math.PI / 2, flat: true }).add(B.tube(.16, .16, .02, 18), '#fff6e2', { y: .72, z: .474, rx: Math.PI / 2, flat: true }).add(B.tube(.08, .08, .02, 14), '#e23b2e', { y: .72, z: .486, rx: Math.PI / 2, flat: true });
+  b.add(B.box(.5, .16, .5, .06), T, { y: 1.18 }); k.eyeAt = [0, 1.02, .34]; for (const s of [-1, 1]) k.eyes.add(B.ball(.05, 8, 6), '#20140f', { x: s * .13, sy: 1.3, sz: .5, flat: true });
+  k.hand('#000000', .001); k.foot('#000000', .001);
+};
+
 class HeroModel {
-  constructor(id, team) {
-    const G = (HeroModel.cache ||= {})[id + team] ||= HeroModel.make(id, TEAM_COLOR[team]);      // 同樣的角色只捏一次
+  constructor(id, team, flavor = 0) {
+    const G = (HeroModel.cache ||= {})[[id, team, flavor]] ||= HeroModel.make(id, TEAM_COLOR[team], FLAVORS[id]?.[flavor]?.to);      // 同樣的角色只捏一次
     this.mat = toonMat();
     const part = (g, ink = INK_MAT) => { const m = new THREE.Mesh(g, this.mat); m.castShadow = true; if (ink) m.add(new THREE.Mesh(g, ink)); return m; };
     this.root = new THREE.Group(); this.spin = new THREE.Group(); this.tilt = new THREE.Group();
@@ -1720,8 +1819,10 @@ class HeroModel {
     this.walk = 0; this.kick = 0; this.squash = 0; this.blink = 2 + Math.random() * 3; this.flash = 0; this.lean = 0; this.punch = [0, 0]; this.cheer = 0;
     this.pose(0, 0);
   }
-  static make(id, color) {
-    const kit = { body: new Kit(), left: new Kit(), right: new Kit(), eyes: new Kit(), shoe: new Kit(),
+  // 口味多了，捏好的模型會越存越多：超過 36 個時，把現在沒用到的丟掉
+  static trim(used) { const C = HeroModel.cache || {}; if (Object.keys(C).length > 36) for (const k in C) if (!used.has(k)) { for (const n of ['body', 'left', 'right', 'eyes', 'shoe']) C[k][n].dispose(); delete C[k]; } }
+  static make(id, color, swap) {
+    const kit = { body: new Kit(swap), left: new Kit(swap), right: new Kit(swap), eyes: new Kit(swap), shoe: new Kit(swap),
       hand(c, r) { for (const h of [this.left, this.right]) h.add(B.ball(r, 12, 9), c); },
       foot(c, s = 1) { this.shoe.add(B.ball(.14 * s, 12, 8), c, { sy: .72, sz: 1.35, y: .1, z: .03 }); } };
     LOOKS[id](kit, color);
@@ -1749,10 +1850,53 @@ class HeroModel {
 }
 
 // ============================================================
-// 9. 地板：四種地面，加上各模式的標線
+// 9. 口味與集點卡：同一個角色換一組顏色，集點解鎖
+// ============================================================
+// dot 是選單上的色票；to 是「原味的顏色 → 這個口味的顏色」對照表。想加新口味，照格式加一筆就好。
+const FLAVORS = {
+  boba: [{ name: '原味', dot: '#dca877' },
+    { name: '抹茶', dot: '#a3c56d', to: { '#dca877': '#a9c979', '#c48a5b': '#86ab55', '#ecc293': '#d2e3ab', '#5a3425': '#3d5a2c', '#dff3f2': '#eef6dc' } },
+    { name: '芋頭', dot: '#b99bd8', to: { '#dca877': '#c1a5dd', '#c48a5b': '#9d7cc0', '#ecc293': '#dccbee', '#5a3425': '#553a75', '#dff3f2': '#f0e8f7' } },
+    { name: '黑糖', dot: '#7b4627', to: { '#dca877': '#94592f', '#c48a5b': '#5f3319', '#ecc293': '#c98f5e', '#5a3425': '#2c1810', '#dff3f2': '#f6ead6', '#f08a7a': '#e8795f' } }],
+  tang: [{ name: '原味', dot: '#e0302b' },
+    { name: '橘子', dot: '#ff9a2e', to: { '#e0302b': '#ff9226', '#ff6a4d': '#ffb765', '#8d2320': '#a8540f', '#ff9d86': '#ff7f4a' } },
+    { name: '麝香葡萄', dot: '#9bcb4e', to: { '#e0302b': '#93c447', '#ff6a4d': '#b8dd7c', '#8d2320': '#4b7426', '#ff9d86': '#f0a58a', '#4fae4b': '#8a6a3c' } },
+    { name: '藍莓', dot: '#6455b8', to: { '#e0302b': '#6152b4', '#ff6a4d': '#8b7dd6', '#8d2320': '#33296e', '#ff9d86': '#d58ac2' } }],
+  tofu: [{ name: '原味', dot: '#c78336' },
+    { name: '麻辣', dot: '#c0432b', to: { '#c78336': '#bf4a2c', '#9d5f22': '#8a2b18', '#f3dca6': '#ffc9a0', '#d79a4e': '#d9694a', '#4b3a2e': '#4a1b14', '#f4e8a8': '#ffcf7a', '#dfe6a0': '#ff9d5c' } },
+    { name: '竹炭', dot: '#55545c', to: { '#c78336': '#57565f', '#9d5f22': '#3b3a43', '#f3dca6': '#d9d3c4', '#d79a4e': '#7d7b86', '#4b3a2e': '#29282e', '#5b3212': '#1f1e24' } },
+    { name: '起司', dot: '#f5c242', to: { '#c78336': '#f0b838', '#9d5f22': '#d99421', '#f3dca6': '#fff3c4', '#d79a4e': '#ffd873', '#4b3a2e': '#8a5a1a', '#5b3212': '#8a4f12' } }],
+  sausage: [{ name: '原味', dot: '#b63f2b' },
+    { name: '墨魚', dot: '#4a4553', to: { '#b63f2b': '#4b4655', '#7a2418': '#2b2833', '#f1dfc2': '#e4dfe6', '#4a1a10': '#17151c', '#6d3a22': '#37323f' } },
+    { name: '紅麴', dot: '#e5798a', to: { '#b63f2b': '#c9364f', '#7a2418': '#8f1c33', '#f1dfc2': '#f5bfc2', '#4a1a10': '#6d1326', '#6d3a22': '#8c3247' } },
+    { name: '起司', dot: '#f2a52e', to: { '#b63f2b': '#ee9a2a', '#7a2418': '#c26d10', '#f1dfc2': '#fff0c0', '#4a1a10': '#7a3f08', '#6d3a22': '#a8641a' } }],
+  mango: [{ name: '原味', dot: '#ffb21c' },
+    { name: '草莓', dot: '#f2506a', to: { '#ffb21c': '#f2506a', '#ffc93c': '#ff7d8f', '#ff9d14': '#dc3350', '#ffd45a': '#ff9aab', '#ef8a2e': '#c22c48', '#e0302b': '#5fae4b' } },
+    { name: '抹茶', dot: '#8fb84a', to: { '#ffb21c': '#8fb84a', '#ffc93c': '#acd06a', '#ff9d14': '#6f9a34', '#ffd45a': '#bcd98a', '#ef8a2e': '#5a7d2c' } },
+    { name: '芋圓', dot: '#a583cf', to: { '#ffb21c': '#a583cf', '#ffc93c': '#f3b562', '#ff9d14': '#8a66b8', '#ffd45a': '#cbb3e6', '#ef8a2e': '#6a4a96' } }],
+  qball: [{ name: '原味', dot: '#f0a030' },
+    { name: '紫地瓜', dot: '#9a6cc8', to: { '#f0a030': '#9a6cc8', '#f4aa3c': '#a97cd4', '#d9831d': '#7a4eaa', '#ffd07a': '#cfaeea', '#a57fd8': '#f4aa3c', '#f7b84e': '#b893dd', '#6b3f7a': '#a35f14', '#7a3b12': '#432263' } },
+    { name: '抹茶', dot: '#94b954', to: { '#f0a030': '#94b954', '#f4aa3c': '#a3c765', '#d9831d': '#71953a', '#ffd07a': '#cfe39c', '#a57fd8': '#f4e3b0', '#f7b84e': '#b2d17a', '#6b3f7a': '#4c6b26', '#7a3b12': '#34501a' } },
+    { name: '芝麻', dot: '#6b6672', to: { '#f0a030': '#6d6875', '#f4aa3c': '#7b7684', '#d9831d': '#35323b', '#ffd07a': '#f1ead9', '#a57fd8': '#f1ead9', '#f7b84e': '#918b9b', '#6b3f7a': '#2b2831', '#7a3b12': '#1d1a22' } }],
+  corn: [{ name: '原味', dot: '#ffd84d' },
+    { name: '牛奶', dot: '#fff3d2', to: { '#f4c22e': '#efdcae', '#ffd84d': '#fff4d6', '#ffe682': '#fffbec', '#d98a1c': '#ecd29a', '#ffe08a': '#fff1cf' } },
+    { name: '紫玉米', dot: '#7a4a9e', to: { '#f4c22e': '#5b3380', '#ffd84d': '#7d4ca3', '#ffe682': '#9a6bbf', '#d98a1c': '#f0d9a0', '#ffe08a': '#b693cf' } },
+    { name: '香辣', dot: '#ea5a35', to: { '#f4c22e': '#c93f1d', '#ffd84d': '#ee6238', '#ffe682': '#ff8a5c', '#d98a1c': '#8f2410', '#ffe08a': '#ffb08a' } }],
+  cotton: [{ name: '原味', dot: '#ffb9d6' },
+    { name: '汽水', dot: '#8fd6f7', to: { '#ffb9d6': '#9adcfa', '#d9c6ff': '#c4ecff', '#a9e0ff': '#7cc8f2', '#ffd3e6': '#d8f3ff', '#f58bb0': '#4fa9dd', '#8a6fc4': '#3f86b8' } },
+    { name: '葡萄', dot: '#b48be0', to: { '#ffb9d6': '#c3a0ea', '#d9c6ff': '#ddc8f7', '#a9e0ff': '#a37bd6', '#ffd3e6': '#eadcfa', '#f58bb0': '#8a5fc4', '#8a6fc4': '#5a3a8f' } },
+    { name: '檸檬', dot: '#f6e36a', to: { '#ffb9d6': '#ffe873', '#d9c6ff': '#fff4b0', '#a9e0ff': '#cfe87a', '#ffd3e6': '#fff8d0', '#f58bb0': '#f2b632', '#8a6fc4': '#9aa83a' } }]
+};
+// 集點卡：玩一局蓋一點，贏了多一點，全隊最佳（或第一名）再多一點；蓋到下面的點數就解鎖
+const UNLOCK = [0, 5, 12, 20], CARD = 20;
+const stampsFor = r => 1 + (r.win ? 1 : 0) + (r.best ? 1 : 0);
+const openFlavors = n => UNLOCK.filter(k => n >= k).length;                     // 蓋了 n 點，開了幾種口味
+
+// ============================================================
+// 10. 地板：四種地面，加上各模式的標線
 // ============================================================
 const wx = x => x - W / 2, wz = y => y - H / 2;      // 遊戲座標 → 3D 座標
-const FONT_SIGN = '"WDXL Lubrifont TC","Chiron GoRound TC","PingFang TC","Noto Sans TC",sans-serif';
+const FONT_SIGN = '"Yeshi Sign","WDXL Lubrifont TC","Yeshi Round","Chiron GoRound TC","PingFang TC","Noto Sans TC",sans-serif';
 const FLOORS = {
   // 磨石子
   terrazzo(g, S, R) {
@@ -1802,6 +1946,8 @@ function paintFloor(map) {
     g.globalAlpha = .82; g.strokeStyle = g.fillStyle = '#fffbea'; g.lineWidth = 7;
     line(() => { g.moveTo(0, cy); g.lineTo(c.width, cy); }); line(() => g.arc(cx, cy, 2.6 * S, 0, TAU)); g.beginPath(); g.arc(cx, cy, 11, 0, TAU); g.fill();
     for (const s of [0, 1]) { g.save(); if (s) { g.translate(c.width, c.height); g.rotate(Math.PI); } g.strokeRect(3.2 * S, -9, 10.6 * S, 4.4 * S + 9); line(() => g.arc(cx, 4.4 * S, 1.5 * S, 0, Math.PI)); g.restore(); }
+  } else if (map.mode === 'drill') {
+    const [x, y, r] = map.goal; g.globalAlpha = .8; g.strokeStyle = '#ffd23f'; g.lineWidth = 8; line(() => g.arc(x * S, y * S, r * S, 0, TAU));
   } else if (map.mode !== 'solo') {
     for (const [y, col] of [[H - 2, TEAM_COLOR[0]], [0, TEAM_COLOR[1]]]) { g.globalAlpha = .42; g.fillStyle = col; g.fillRect(4 * S, y * S, 9 * S, 2 * S); g.globalAlpha = .55; g.strokeStyle = cream; g.lineWidth = 7; g.save(); g.beginPath(); g.rect(4 * S, y * S, 9 * S, 2 * S); g.clip(); g.strokeRect(4 * S + 6, y * S + 6, 9 * S - 12, 2 * S - 12); g.restore(); }
   }
@@ -1809,9 +1955,9 @@ function paintFloor(map) {
     g.globalAlpha = .4; g.strokeStyle = cream; g.lineWidth = 6; g.setLineDash([26, 22]); line(() => { g.moveTo(0, cy); g.lineTo(cx - 2.7 * S, cy); g.moveTo(cx + 2.7 * S, cy); g.lineTo(c.width, cy); }); g.setLineDash([]);
     g.globalAlpha = .22; g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(cx, cy, 2.6 * S, 0, TAU); g.fill(); g.globalAlpha = .8; g.strokeStyle = '#ffd23f'; g.lineWidth = 8; line(() => g.arc(cx, cy, 2.6 * S, 0, TAU));
   }
-  for (const [x, y, r] of map.spots || []) {       // 黃金攤位：斜條紋外框，中間寫個「攤」
+  for (const [x, y, r] of map.spots || []) {       // 黃金攤位：斜條紋外框，中間的「攤」字在 world.js 貼上去
     g.save(); g.beginPath(); g.arc(x * S, y * S, (r + .28) * S, 0, TAU); g.arc(x * S, y * S, r * S, 0, TAU, true); g.clip(); g.globalAlpha = .9; g.fillStyle = '#ffd23f'; g.fillRect((x - r - 1) * S, (y - r - 1) * S, (r + 1) * 2 * S, (r + 1) * 2 * S); g.strokeStyle = '#2a2f3d'; g.lineWidth = S * .24; for (let k = -12; k < 12; k++) line(() => { g.moveTo((x + k * .62 - 3) * S, (y - 4) * S); g.lineTo((x + k * .62 + 3) * S, (y + 4) * S); }); g.restore();
-    g.globalAlpha = .3; g.fillStyle = cream; g.beginPath(); g.arc(x * S, y * S, r * S, 0, TAU); g.fill(); g.globalAlpha = .75; g.fillStyle = '#2a2f3d'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${S * r * 1.05}px ${FONT_SIGN}`; g.fillText('攤', x * S, (y + .06) * S);
+    g.globalAlpha = .3; g.fillStyle = cream; g.beginPath(); g.arc(x * S, y * S, r * S, 0, TAU); g.fill();
   }
   // 攤位燈光灑進來
   g.globalCompositeOperation = 'soft-light'; g.globalAlpha = 1;
@@ -1821,7 +1967,7 @@ function paintFloor(map) {
 }
 
 // ============================================================
-// 10. 夜市場景：籃子、餐車、蒸氣、四周的攤位
+// 11. 夜市場景：籃子、餐車、蒸氣、四周的攤位
 // ============================================================
 const SIGNS = [
   ['珍珠奶茶', '#fff3d6', '#8a4b2a'], ['糖葫蘆', '#fff3d6', '#d9362b'], ['臭豆腐', '#d9362b', '#ffe066'], ['大腸包小腸', '#ffd23f', '#b3261e'],
@@ -1943,7 +2089,7 @@ const curb = (k, x, z, w, d, i) => k.add(new THREE.BoxGeometry(w, .24, d), i % 2
 
 class World {
   constructor(scene) {
-    this.scene = scene; this.t = 0; this.rings = {}; this.wall = {}; this.steam = []; this.spots = [];
+    this.scene = scene; this.t = 0; this.rings = {}; this.wall = {}; this.steam = []; this.spots = []; this.letters = [];
     const out = new THREE.Mesh(new THREE.PlaneGeometry(90, 100), new THREE.MeshLambertMaterial({ color: '#234a50' })); out.rotation.x = -Math.PI / 2; out.position.y = -.02; scene.add(out);
     this.floor = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshLambertMaterial()); this.floor.rotation.x = -Math.PI / 2; this.floor.receiveShadow = true; scene.add(this.floor);
     scene.add(new THREE.HemisphereLight('#e2f4ff', '#c49a86', 1.75));
@@ -1959,7 +2105,9 @@ class World {
     const key = W + 'x' + H; for (const k in this.rings) this.rings[k].visible = false; (this.rings[key] ||= this.buildRing()).visible = true;
     this.buildWalls(grid); this.machine.visible = map.mode === 'token'; this.machine.scale.setScalar(1);
     if (map.mode === 'ball' && !this.goals) this.buildGoals(); if (this.goals) this.goals.visible = map.mode === 'ball'; if (this.midTable) this.midTable.visible = map.mode !== 'ball' && W < 20;
-    for (const s of this.spots) this.scene.remove(s.disc, s.ring); this.spots = (map.spots || []).map(([x, y, r]) => { const mk = (g, o) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#fff0b0', transparent: true, opacity: o, depthWrite: false })); m.position.set(wx(x), .035, wz(y)); m.scale.set(r, 1, r); m.renderOrder = 1; this.scene.add(m); return m; }; return { disc: mk(World.dg ||= new THREE.CircleGeometry(1, 44).rotateX(-Math.PI / 2), .12), ring: mk(World.rg ||= new THREE.RingGeometry(.93, 1.02, 56).rotateX(-Math.PI / 2), .9) }; });
+    for (const m of this.letters) { this.scene.remove(m); m.tex.dispose(); m.geometry.dispose(); m.material.dispose(); }
+    this.letters = map.mode === 'drill' ? [this.letter('試吃區', W / 2, 24.9, 1.55, '#fff3d6', .55)] : (map.spots || []).map(([x, y, r]) => this.letter('攤', x, y + .05, r * 1.15, '#2a2f3d', .72));
+    for (const s of this.spots) { this.scene.remove(s.disc, s.ring); s.disc.material.dispose(); s.ring.material.dispose(); } this.spots = (map.spots || []).map(([x, y, r]) => { const mk = (g, o) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#fff0b0', transparent: true, opacity: o, depthWrite: false })); m.position.set(wx(x), .035, wz(y)); m.scale.set(r, 1, r); m.renderOrder = 1; this.scene.add(m); return m; }; return { disc: mk(World.dg ||= new THREE.CircleGeometry(1, 44).rotateX(-Math.PI / 2), .12), ring: mk(World.rg ||= new THREE.RingGeometry(.93, 1.02, 56).rotateX(-Math.PI / 2), .9) }; });
     for (const m of this.smoke) m.visible = false;
   }
   buildRing() {        // 分成一段一段，鏡頭沒照到的就不用畫
@@ -1978,7 +2126,13 @@ class World {
     this.goals = new THREE.Group(); this.scene.add(this.goals);
     for (const far of [true, false]) { const p = potKit(far).mesh(toonMat()), n = noren(TEAM_COLOR[far ? 1 : 0]); p.position.z = far ? -H / 2 : H / 2; p.castShadow = false; this.goals.add(p, n); if (far) n.position.set(0, 1.62, -H / 2 - 1.3); else { n.position.set(0, .5, H / 2 + 1.75); n.scale.setScalar(.72); n.rotation.x = -.8; } }
   }
-  refreshSigns() { Signs.draw(); for (const m of this.goals?.children || []) m.tex?.paint(); }
+  // 寫在地上的大字：另外用一張清楚的圖貼上去，放大也不會糊
+  letter(txt, x, y, size, color, opacity) {
+    const c = document.createElement('canvas'), L = [...txt], S = 256, cell = L.length > 1 ? S * .78 : S, t = new THREE.CanvasTexture(c); c.width = cell * L.length; c.height = S; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    t.paint = () => { const g = c.getContext('2d'); g.clearRect(0, 0, c.width, S); g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${S * .92}px ${FONT_SIGN}`; L.forEach((w, i) => g.fillText(w, (i + .5) * cell, S * .52)); t.needsUpdate = true; }; t.paint();
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(size * c.width / S, size).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: t, transparent: true, opacity, depthWrite: false })); m.position.set(wx(x), .012, wz(y)); m.receiveShadow = true; m.tex = t; this.scene.add(m); return m;
+  }
+  refreshSigns() { Signs.draw(); for (const m of [...this.goals?.children || [], ...this.letters]) m.tex?.paint(); }
 
   buildWalls(grid) {
     for (const w of Object.values(this.wall)) { this.scene.remove(w.a); w.o.dispose(); w.a.dispose(); }
@@ -2052,7 +2206,7 @@ class World {
 }
 
 // ============================================================
-// 11. 貢丸足球的湯鍋和貢丸
+// 12. 貢丸足球的湯鍋和貢丸
 // ============================================================
 // 湯鍋：場內是半鍋湯，場外是鍋身。far 是上方敵隊那一鍋
 function potKit(far) {
@@ -2094,7 +2248,7 @@ class BallView {
 }
 
 // ============================================================
-// 12. 子彈、碎片、臭霧、光圈等特效（大量相同的東西一次畫完）
+// 13. 子彈、碎片、臭霧、光圈等特效（大量相同的東西一次畫完）
 // ============================================================
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
 class Swarm {
@@ -2282,7 +2436,7 @@ class AimGuide {
 }
 
 // ============================================================
-// 13. 選單的夜市街景：八個角色各站在自己的攤位前
+// 14. 選單的夜市街景：八個角色各站在自己的攤位前
 // ============================================================
 function coneKit() {      // 三角錐：占位子必備
   const k = new Kit(); k.add(B.box(.8, .08, .8, .04, 1), '#e8562a', { y: .04 }).add(B.tube(.07, .3, .85, 18), '#ff6d3a', { y: .5 });
@@ -2311,6 +2465,9 @@ class MenuSet {
     this.hop = 0; this.setPlace(ALL_MAPS[0]);
   }
   at(i) { return (i - (HERO_IDS.length - 1) / 2) * 3.5; }
+  wear(i, flavor) {      // 換口味
+    const old = this.actors[i]; if ((old.flavor || 0) === flavor) return; const m = new HeroModel(HERO_IDS[i], 0, flavor); m.flavor = flavor; m.root.position.copy(old.root.position); this.scene.remove(old.root); old.mat.dispose(); this.scene.add(m.root); this.actors[i] = m;
+  }
   setPlace(map) {        // 換場地：地板跟著換
     this.mode = map.mode; this.hop = 1;
     this.floor.material.map = this.floors[map.floor] ||= (() => { const c = document.createElement('canvas'); c.width = c.height = 480; const keep = [W, H]; useSize(8, 8); FLOORS[map.floor](c.getContext('2d'), 60, makeRandom(5)); useSize(...keep); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(10, 3); t.anisotropy = 4; return t; })();
@@ -2325,12 +2482,13 @@ class MenuSet {
 }
 
 // ============================================================
-// 14. 舞台：攝影機、角色顯示、把遊戲事件變成畫面和聲音
+// 15. 舞台：攝影機、角色顯示、把遊戲事件變成畫面和聲音
 // ============================================================
 const $ = id => document.getElementById(id);
 const BIT_COLOR = { pearl: ['#3b2119', '#dca877'], bigpearl: ['#3b2119', '#6d4634', '#dca877'], skewer: ['#e0302b', '#ff7a5a'], lance: ['#e0302b', '#ff7a5a', '#ffd08a'], fist: ['#fbf6ea', '#e9dcf0'], dash: ['#b63f2b', '#f1dfc2'], tofu: ['#c78336', '#f3dca6'], pot: ['#7a4a2e', '#b7cc4a'], ice: ['#e2f6ff', '#ffb21c'], gas: ['#b7cc4a'], bounce: ['#f0a030', '#ffd07a'], slam: ['#f0a030', '#a57fd8'], kernel: ['#ffd84d', '#ffe682'], cob: ['#ffd84d', '#fff8e4', '#6bb552'], pop: ['#fff8e4', '#fff0c4'], fluff: ['#ffb9d6', '#a9e0ff', '#d9c6ff'], smoke: ['#6d5f6c'] };
 const tint = team => TEAM_COLOR[team ? 1 : 0];          // 自己這隊是藍色，其他人都是紅色
-const HERO_COLOR = { boba: ['#dca877', '#3b2119', '#fffaf0'], tang: ['#e0302b', '#ff6a4d', '#4fae4b'], tofu: ['#c78336', '#f3dca6', '#dfe6a0'], sausage: ['#f1dfc2', '#b63f2b', '#57b04d'], mango: ['#eefaff', '#ffb21c', '#ffd45a'], qball: ['#f0a030', '#ffd07a', '#a57fd8'], corn: ['#ffd84d', '#5aa84a', '#fff3b8'], cotton: ['#ffb9d6', '#a9e0ff', '#ffffff'] };
+const HERO_COLOR = { boba: ['#dca877', '#3b2119', '#fffaf0'], tang: ['#e0302b', '#ff6a4d', '#4fae4b'], tofu: ['#c78336', '#f3dca6', '#dfe6a0'], sausage: ['#f1dfc2', '#b63f2b', '#57b04d'], mango: ['#eefaff', '#ffb21c', '#ffd45a'], qball: ['#f0a030', '#ffd07a', '#a57fd8'], corn: ['#ffd84d', '#5aa84a', '#fff3b8'], cotton: ['#ffb9d6', '#a9e0ff', '#ffffff'], stool: ['#e23b2e', '#3f9fd8', '#f2b632'] };
+const bitsOf = u => { const f = FLAVORS[u.hero]?.[u.flavor]; return f?.to ? [f.dot, ...Object.values(f.to).slice(0, 2)] : HERO_COLOR[u.hero]; };
 
 class Stage {
   constructor(canvas) {
@@ -2338,34 +2496,43 @@ class Stage {
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     this.scene = new THREE.Scene(); this.scene.background = new THREE.Color('#173a40'); this.cam = new THREE.PerspectiveCamera(25, 1, 1, 260); Signs.init();
     this.menu = new MenuSet(); this.world = new World(this.scene); this.fx = new Fx(this.scene); this.guide = new AimGuide(this.scene); this.ballView = new BallView(this);
-    this.views = []; this.sim = null; this.me = null; this.trauma = 0; this.shakeOn = true; this.shakeT = 0; this.zoom = 1;
-    this.focus = new THREE.Vector3(); this.pick = 0; this.lead = { x: 0, z: 0 }; this.level = 0; this.slowFrames = 0; this.frames = 0;
+    this.views = []; this.sim = null; this.me = null; this.trauma = 0; this.shakeOn = true; this.shakeT = 0; this.zoom = 1; this.tagK = '';
+    this.focus = new THREE.Vector3(); this.pick = 0; this.lead = { x: 0, z: 0 }; this.level = 0; this.pace = { n: 0, sum: 0, skip: 60, trial: null, locked: false };
+    const ring = this.marker = new THREE.Mesh(new THREE.RingGeometry(.84, 1, 44).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: .95, depthWrite: false })); ring.renderOrder = 2; ring.visible = false; this.scene.add(ring);
   }
 
-  thumbs() {   // 用 3D 模型拍大頭照，給選單和結算畫面用
-    const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(25, 1, .1, 50), out = {}, r = this.r;
-    s.add(new THREE.HemisphereLight('#ffffff', '#d8a890', 2)); const d = new THREE.DirectionalLight('#fff4dd', 2); d.position.set(-3, 6, 5); s.add(d);
-    r.setPixelRatio(1); r.setSize(132, 132, false); r.setClearColor(0, 0);
-    HERO_IDS.forEach(id => { out[id] = []; for (const team of [0, 1]) { const m = new HeroModel(id, team); m.spin.rotation.y = -.3; s.add(m.root); const [y, z] = { tang: [1.02, 5.3], boba: [.98, 5.3], tofu: [.72, 4.3], sausage: [.76, 4.3], mango: [.86, 4.5], qball: [.82, 4.6], corn: [.82, 4.7], cotton: [.98, 5.1] }[id]; c.position.set(0, y + z * .25, z); c.lookAt(0, y, 0); r.render(s, c); out[id].push(r.domElement.toDataURL('image/png')); s.remove(m.root); } });
-    return out;
+  // 用 3D 模型拍大頭照，給選單和結帳單用。list 是 [角色, 隊伍, 口味]
+  thumbs(list) {
+    const r = this.r, booth = this.booth ||= (() => { const s = new THREE.Scene(), d = new THREE.DirectionalLight('#fff4dd', 2); d.position.set(-3, 6, 5); s.add(new THREE.HemisphereLight('#ffffff', '#d8a890', 2), d); return s; })(), c = new THREE.PerspectiveCamera(25, 1, .1, 50);
+    const S = 132, n = list.length, models = []; r.setPixelRatio(1); r.setSize(S * n, S, false); r.setClearColor(0, 0); r.setScissorTest(true);       // 全部拍在同一張長條上，再一次剪開，比一張一張拍快
+    list.forEach(([id, team, flavor], i) => {
+      const m = new HeroModel(id, team, flavor), [y, z] = { tang: [1.02, 5.3], boba: [.98, 5.3], tofu: [.72, 4.3], sausage: [.76, 4.3], mango: [.86, 4.5], qball: [.82, 4.6], corn: [.82, 4.7], cotton: [.98, 5.1] }[id];
+      m.spin.rotation.y = -.3; booth.add(m.root); c.position.set(0, y + z * .25, z); c.lookAt(0, y, 0); r.setViewport(i * S, 0, S, S); r.setScissor(i * S, 0, S, S); r.render(booth, c); booth.remove(m.root); models.push(m);
+    });
+    const strip = document.createElement('canvas'), one = document.createElement('canvas'), g = strip.getContext('2d', { willReadFrequently: true }), g1 = one.getContext('2d', { willReadFrequently: true }); strip.width = S * n; strip.height = one.width = one.height = S; g.drawImage(r.domElement, 0, 0);
+    const out = list.map((_, i) => { g1.clearRect(0, 0, S, S); g1.drawImage(strip, i * S, 0, S, S, 0, 0, S, S); return one.toDataURL('image/png'); }); for (const m of models) m.mat.dispose(); r.setScissorTest(false);
+    if (this.w) this.resize(this.w, this.h); return out;
   }
 
   resize(w, h) {
     this.w = w; this.h = h; const cap = [2, 1.6, 1.3, 1][this.level];
     this.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap)); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
   }
-  // 畫面太慢就自動降低解析度
+  // 畫面太慢就降低解析度。降了卻沒變快（例如低電量模式把畫面鎖在 30 格），就調回清楚的，之後不再動
   watch(ms) {
-    if (document.hidden) return;
-    this.frames++; if (ms > 24) this.slowFrames++;
-    if (this.frames >= 90) { if (this.slowFrames > 45 && this.level < 3) { this.level++; this.resize(this.w, this.h); } this.frames = this.slowFrames = 0; }
+    const p = this.pace; if (document.hidden || ms > 250 || p.locked) return; if (p.skip > 0) { p.skip--; return; }
+    p.sum += ms; if (++p.n < 70) return; const avg = p.sum / p.n; p.sum = p.n = 0; const go = l => { this.level = l; this.resize(this.w, this.h); p.skip = 12; };
+    if (p.trial) { if (avg < p.trial.was * .82) p.trial = null; else if (this.level < 3) go(3); else { go(p.trial.from); p.trial = null; p.locked = true; } }
+    else if (avg > 22) { if (this.level >= 3) p.locked = true; else { p.trial = { from: this.level, was: avg }; go(Math.max(2, this.level + 1)); } }
   }
+  // 地上的黃圈：告訴玩家走到哪裡
+  mark(spot) { this.marker.visible = !!spot; if (spot) this.marker.position.set(wx(spot[0]), .04, wz(spot[1])), this.marker.userData.r = spot[2]; }
 
   start(sim, me) {
-    this.clear(); this.sim = sim; this.me = me; this.world.load(sim.map, sim.grid);
-    this.views = sim.units.map(u => new HeroView(this, u, u === me)); this.focus.set(wx(me.x), 0, wz(me.y)); this.zoom = 1.5;
+    this.clear(); this.pace.skip = 60; this.pace.sum = this.pace.n = 0; this.combo = { n: 0, t: -9 }; this.sim = sim; this.me = me; this.world.load(sim.map, sim.grid);
+    HeroModel.trim(new Set([...this.menu.actors.map((m, i) => [HERO_IDS[i], 0, m.flavor || 0]), ...sim.units.map(u => [u.hero, u.team ? 1 : 0, u.flavor || 0])].map(String))); this.views = sim.units.map(u => new HeroView(this, u, u === me)); this.focus.set(wx(me.x), 0, wz(me.y)); this.zoom = 1.5;
   }
-  clear() { this.ballView.hide(); for (const v of this.views) v.remove(); this.views = []; this.fx.clear(); this.guide.hide(); this.sim = this.me = null; }
+  clear() { this.ballView.hide(); this.mark(null); for (const v of this.views) v.remove(); this.views = []; this.fx.clear(); this.guide.hide(); this.sim = this.me = null; }
 
   screen(x, y, z) { _p.set(x, y, z).project(this.cam); return [(_p.x + 1) / 2 * this.w, (1 - _p.y) / 2 * this.h]; }
   // 滑鼠指到地板的哪裡（遊戲座標）
@@ -2378,15 +2545,15 @@ class Stage {
     const T0 = Math.tan(12.5 * Math.PI / 180), box = this.box || { x: this.w / 2, y: this.h * .3, w: this.w, h: this.h * .5 }, d = Math.max(3.1 * this.h / box.h, 2.1 * this.h / box.w) / (2 * T0); this.menu.update(dt, this.pick);
     this.cam.position.set(this.menu.x, 1.47 + d * .1, d); this.cam.lookAt(this.menu.x, 1.47, 0); this.cam.setViewOffset(this.w, this.h, this.w / 2 - box.x, this.h / 2 - box.y, this.w, this.h); this.cam.updateMatrixWorld(); this.r.render(this.menu.scene, this.cam);
   }
-  // 對戰鏡頭：直向看寬度、橫向看高度
+  // 對戰鏡頭：直向看寬度、橫向看高度；平板螢幕大，拉遠一點看得到更多
   arena(dt, k, aim) {
     const tall = this.w < this.h, P = 54 * Math.PI / 180, T0 = Math.tan(12.5 * Math.PI / 180), asp = this.w / this.h, sim = this.sim, u = this.me, v = this.views[u.id]; if (this.cam.view) this.cam.clearViewOffset();
     this.zoom += (1 - this.zoom) * (1 - Math.exp(-3 * dt));
-    const wantH = Math.min(12.5, Math.max(9.2, 8.8 + (this.h - 360) * .006)) * (sim.ball || sim.safe ? 1.12 : 1), D = Math.max((sim.safe ? 10.6 : 9.9) / (2 * T0 * asp), wantH * Math.sin(P) / (2 * T0)) * this.zoom;
+    const wantH = clamp(9.4 + (this.h - 360) * .0105, 9.7, 13.8) * (sim.ball || sim.safe ? 1.12 : 1), across = (sim.safe ? 10.6 : 9.9) + clamp((this.w - 500) / 320, 0, 1) * 2.1, D = Math.max(across / (2 * T0 * asp), wantH * Math.sin(P) / (2 * T0)) * this.zoom;
     const hw = D * T0 * asp, up = D * T0 / Math.sin(P) * 1.18, down = D * T0 / Math.sin(P) * .86;
     let lx = 0, lz = 0; if (aim) { const q = sim.holds(u) ? Math.min(1, aim.dist / BALL.reach) * 2 : Math.min(1, aim.dist / u.h.range) * Math.min(2.4, u.h.range * .26); lx = Math.cos(aim.ang) * q; lz = Math.sin(aim.ang) * q * .7; }
     const s = 1 - Math.exp(-5 * dt); this.lead.x += (lx - this.lead.x) * s; this.lead.z += (lz - this.lead.z) * s;
-    let tx = v.x + this.lead.x, tz = v.z + this.lead.z - (sim.safe ? tall ? .2 : 0 : tall ? 1.5 : .3) - (sim.holds(u) ? tall ? .7 : 1.3 : 0);      // 直向時角色放低一點，前方看得比較遠
+    let tx = v.x + this.lead.x, tz = v.z + this.lead.z - (sim.safe ? tall ? .2 : 0 : tall ? 1.5 : .8) - (sim.holds(u) ? tall ? .7 : 1.3 : 0);      // 直向時角色放低一點，前方看得比較遠
     const mx = Math.max(0, W / 2 + 1.2 - hw), z0 = -H / 2 - (sim.ball ? 5 : 3.2) + up, z1 = H / 2 + (tall ? 5.2 : 2.4) - down; tx = Math.min(mx, Math.max(-mx, tx)); tz = z0 > z1 ? (z0 + z1) / 2 : Math.min(z1, Math.max(z0, tz));
     const f = 1 - Math.exp(-(u.alive ? 9 : 3) * dt); this.focus.x += (tx - this.focus.x) * f; this.focus.z += (tz - this.focus.z) * f;
     // view 是玩家看得到的範圍（電腦不會從畫面外偷打）；far 連畫面上緣兩角都算進去，決定哪些東西要畫
@@ -2396,6 +2563,7 @@ class Stage {
     this.trauma = Math.max(0, this.trauma - dt * 1.7); const q = this.trauma * this.trauma; this.shakeT += dt * 30;
     this.cam.position.x += Math.sin(this.shakeT * 1.7) * q * .3; this.cam.position.z += Math.sin(this.shakeT * 2.3) * q * .25; this.cam.rotation.z += Math.sin(this.shakeT * 1.1) * q * .02; this.cam.updateMatrixWorld();
 
+    if (this.marker.visible) this.marker.scale.setScalar((this.marker.userData.r || 1) * (1 + Math.sin(this.fx.t * 5) * .06));
     for (const m of this.world.steam) m.want = 0;
     for (const w of this.views) w.update(dt, k);
     if (sim.ball) this.ballView.update(dt, k, sim); this.world.update(dt, this.focus, far); this.world.sync(sim); this.fx.update(dt, sim, k);
@@ -2420,7 +2588,7 @@ class Stage {
           if (!v.shown) break;
           if (e.kind === 'smoke' && !mine) break; v.m.flash = 1; v.m.squash = Math.max(v.m.squash, .16); const dx = wx(e.x), dz = wz(e.y);
           this.fx.burst(dx, dz, BIT_COLOR[e.kind] || ['#ffffff'], e.kind === 'gas' ? 2 : 5, { y: .7, v: 2.6 });
-          if (mine) { hud.number(this.screen(dx, 1.7, dz), e.dmg, 'bad'); sound.play('hurt', { v: Math.min(1, .45 + e.dmg / 1600) }); this.shake(Math.min(.45, .12 + e.dmg / 3200)); hud.hurt(); }
+          if (mine) { hud.number(this.screen(dx, 1.7, dz), e.dmg, 'bad'); sound.play('hurt', { v: Math.min(1, .45 + e.dmg / 1600) }); this.shake(Math.min(.45, .12 + e.dmg / 3200)); hud.hurt(); if (e.by >= 0 && e.by !== me.id && e.kind !== 'gas') v.hitFrom(Math.atan2(U[e.by].y - me.y, U[e.by].x - me.x)); }
           else if (e.by === me.id) { hud.number(this.screen(dx, 1.7, dz), e.dmg, 'good'); sound.play('hit', { v: .9, pan: pan(e.x) }); } else snd('hit', e.x, e.y, .5);
           break; }
         case 'block': if (!v.shown) break; v.m.squash = Math.max(v.m.squash, .08); v.puff = 1; if (e.by === me.id || mine) hud.number(this.screen(wx(e.x), 1.8, wz(e.y)), e.out ? '護盾破了' : e.n, 'block'); snd(e.out ? 'smash' : 'block', e.x, e.y, .7); this.fx.burst(wx(e.x), wz(e.y), ['#ffb9d6', '#ffffff'], e.out ? 10 : 3, { y: .8, v: 2.4 }); break;
@@ -2434,9 +2602,9 @@ class Stage {
         case 'smoke': hud.toast('油煙來了，往中間跑！', 'warn'); sound.play('alarm'); break;
         case 'heal': if (v.shown && (mine || e.n > 150)) { if (mine || u.team === me.team) hud.number(this.screen(wx(e.x), 1.8, wz(e.y)), '+' + e.n, 'heal'); if (mine) sound.play('heal'); } break;
         case 'ko': {
-          const x = wx(e.x), z = wz(e.y); this.fx.burst(x, z, HERO_COLOR[u.hero], 22, { v: 4.4, up: 5.5, s: 1.25, life: .9, y: .8 }); this.fx.ring(x, z, '#fff6dc', .3, 2.2, .5); this.fx.ring(x, z, tint(u.team), .2, 1.4, .35, true, .5);
+          const x = wx(e.x), z = wz(e.y); this.fx.burst(x, z, bitsOf(u), 22, { v: 4.4, up: 5.5, s: 1.25, life: .9, y: .8 }); this.fx.ring(x, z, '#fff6dc', .3, 2.2, .5); this.fx.ring(x, z, tint(u.team), .2, 1.4, .35, true, .5);
           const byMe = e.by === me.id; snd('ko', e.x, e.y, 1); if (mine || byMe) { this.shake(.6); hud.freeze(byMe ? .07 : .12); }
-          if (byMe) { hud.number(this.screen(x, 2.1, z), '擊倒！', 'ko'); sound.play('kill'); } if (mine) hud.dead(e.by >= 0 ? U[e.by] : null); if (this.sim.safe && !mine) hud.left(u, e.by >= 0 ? U[e.by] : null); hud.score(); break; }
+          if (byMe) { hud.number(this.screen(x, 2.1, z), '擊倒！', 'ko'); const c = this.combo; c.n = this.sim.time - c.t < 6 ? c.n + 1 : 1; c.t = this.sim.time; if (c.n > 1 && u.hero !== 'stool') { hud.combo(c.n); sound.play('combo', { p: 1 + Math.min(4, c.n - 2) * .12 }); } else sound.play('kill'); } if (mine) hud.dead(e.by >= 0 ? U[e.by] : null); if (this.sim.safe && !mine) hud.left(u, e.by >= 0 ? U[e.by] : null); hud.score(); break; }
         case 'respawn': v.snap(); this.fx.ring(wx(u.x), wz(u.y), tint(u.team), .2, 1.7, .5); if (mine) { hud.alive(); sound.play('respawn'); } break;
         case 'smash': this.world.breakCrate(e.i); this.fx.burst(wx(e.x), wz(e.y), ['#f6b92b', '#f2803a', '#f4ead2', '#3f8f5a'], 14, { v: 4, up: 4.5, s: 1.3, life: .8 }); snd('smash', e.x, e.y); if (loud(e.x, e.y) > .4) this.shake(.18); break;
         case 'land': this.fx.ring(wx(e.x), wz(e.y), e.kind === 'heal' ? '#fff0a8' : '#fff6dc', .3, e.r * 1.1, .35); if (e.kind !== 'heal') this.fx.burst(wx(e.x), wz(e.y), BIT_COLOR[e.kind], e.kind === 'pot' ? 16 : 9, { v: 3.6, up: 3.8 }); snd(e.kind === 'heal' ? 'heal' : 'land', e.x, e.y, e.kind === 'pot' ? 1 : .75); if (e.kind === 'pot' && loud(e.x, e.y) > .4) this.shake(.3); break;
@@ -2463,10 +2631,11 @@ class Stage {
 
 class HeroView {
   constructor(st, u, me) {
-    this.st = st; this.u = u; this.me = me; this.m = new HeroModel(u.hero, u.team ? 1 : 0); this.puff = 0; this.m.root.rotation.x = -.17; st.scene.add(this.m.root);
+    this.st = st; this.u = u; this.me = me; this.m = new HeroModel(u.hero, u.team ? 1 : 0, u.flavor); this.puff = 0; this.m.root.rotation.x = -.17; st.scene.add(this.m.root);
     const mk = (g, c, o) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false })); m.renderOrder = 1; st.scene.add(m); return m; };
     this.ring = mk(HeroView.rg ||= new THREE.RingGeometry(.52, .66, 32).rotateX(-Math.PI / 2), tint(u.team), .95); this.base = mk(st.fx.flatGeo, tint(u.team), .28); this.base.scale.set(.54, 1, .54);
     if (me) { if (!HeroView.ag) { const s = new THREE.Shape(); s.moveTo(0, 1.02); s.lineTo(-.17, .75); s.lineTo(.17, .75); HeroView.ag = new THREE.ShapeGeometry(s).rotateX(Math.PI / 2); } this.arrow = mk(HeroView.ag, '#ffffff', .95); this.arrow.material.side = THREE.DoubleSide; }
+    this.wedges = me ? [0, 1, 2].map(() => { const w = mk(HeroView.wg ||= new THREE.RingGeometry(1.02, 1.24, 12, 1, -.42, .84).rotateX(-Math.PI / 2), '#ff3a2a', 0); w.userData.life = 0; return w; }) : []; this.wedge = 0;
     this.glow = mk(HeroView.gg ||= new THREE.RingGeometry(.66, .8, 32).rotateX(-Math.PI / 2), '#ffe14a', 0);
     this.bubble = new THREE.Mesh(HeroView.bg ||= new THREE.SphereGeometry(.95, 18, 12), new THREE.MeshBasicMaterial({ color: '#c9f4ff', transparent: true, opacity: .3, depthWrite: false })); this.bubble.renderOrder = 5; st.scene.add(this.bubble);
     const t = this.tag = document.createElement('div'); t.className = `tag t${u.team ? 1 : 0}${me ? ' me' : ''}${st.sim.safe ? ' solo' : ''}`;
@@ -2474,7 +2643,9 @@ class HeroView {
     this.el = { tok: t.children[0], name: t.children[1], hp: t.children[2].firstChild, arm: t.children[2].lastChild, am: me ? [...t.children[3].children] : null }; this.el.name.textContent = me ? '' : u.h.name; this.last = {}; this.dustT = 0; this.snap();
   }
   snap() { this.x = wx(this.u.x); this.z = wz(this.u.y); this.angle = Math.PI / 2 - this.u.face; }
-  remove() { for (const o of [this.m.root, this.ring, this.base, this.arrow, this.glow, this.bubble]) if (o) { this.st.scene.remove(o); o.material?.dispose(); } this.m.mat.dispose(); this.tag.remove(); }
+  // 紅色弧線：剛剛是從哪個方向被打的
+  hitFrom(ang) { const w = this.wedges[this.wedge++ % 3]; if (w) { w.userData.life = 1; w.rotation.y = -ang; } }
+  remove() { for (const o of [this.m.root, this.ring, this.base, this.arrow, this.glow, this.bubble, ...this.wedges]) if (o) { this.st.scene.remove(o); o.material?.dispose(); } this.m.mat.dispose(); this.tag.remove(); }
   tagShake() { this.tag.animate([{ marginLeft: '-6px' }, { marginLeft: '6px' }, { marginLeft: '0' }], 160); }
   update(dt, k) {
     const u = this.u, st = this.st, sim = st.sim, my = st.me.team;
@@ -2483,17 +2654,18 @@ class HeroView {
     for (const o of [this.m.root, this.ring, this.base, this.arrow, this.glow]) if (o) o.visible = shown;
     this.bubble.visible = shown && (u.shield > 0 || u.armor > 0);
     if (u.inSteam && shown) { const s = st.world.steamOf[(u.y | 0) * W + (u.x | 0)]; if (s >= 0) st.world.steam[s].want = 1; }
+    for (const w of this.wedges) { w.userData.life = Math.max(0, w.userData.life - dt * 1.15); w.visible = shown && w.userData.life > 0; w.material.opacity = Math.min(1, w.userData.life * 1.6) * .9; }
     if (!shown) { if (!L.hide) { this.tag.style.display = 'none'; L.hide = true; } return; }
     if (L.hide) { this.tag.style.display = ''; L.hide = false; }
     this.angle += wrap(Math.PI / 2 - u.face - this.angle) * (1 - Math.exp(-(u.faceLock > 0 ? 30 : 14) * dt));
     const sp = Math.min(1, hyp(u.vx, u.vy) / 3); const l = u.leap, air = l ? Math.sin(Math.min(1, (l.t + k / 60) / l.dur) * Math.PI) * 2.7 : 0; this.m.root.position.set(this.x, air, this.z); this.m.spin.rotation.y = this.angle; if (u.stun > 0) this.m.tilt.rotation.z = Math.sin(st.fx.t * 22) * .16;
     this.m.pose(dt, sp); if (u.dash) this.m.tilt.rotation.x = .75; if (l) this.m.tilt.rotation.x = l.t / l.dur * TAU;
     if (sp > .5 && (this.dustT -= dt) < 0) { this.dustT = .16; st.fx.dust(this.x, this.z); }
-    for (const o of [this.ring, this.base, this.glow]) o.position.set(this.x, .028, this.z);
+    for (const o of [this.ring, this.base, this.glow, ...this.wedges]) o.position.set(this.x, .028, this.z);
     if (this.arrow) { this.arrow.position.set(this.x, .032, this.z); this.arrow.rotation.y = this.angle; }
     this.glow.material.opacity = u.super >= 1 && (this.me || u.team === my) ? .55 + Math.sin(st.fx.t * 6) * .35 : 0; this.bubble.position.set(this.x, .75 + air, this.z); this.puff = Math.max(0, this.puff - dt * 5);
     if (this.bubble.visible) { const soft = u.armor > 0; this.bubble.material.color.set(soft ? '#ffb9d6' : '#c9f4ff'); this.bubble.material.opacity = soft ? .34 + this.puff * .3 : .3; this.bubble.scale.setScalar(1 + this.puff * .12); }
-    const [sx, sy] = st.screen(this.x, ({ tang: 2.05, cotton: 2.02 }[u.hero] || 1.78) + air, this.z); this.tag.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px)`;
+    const [sx, sy] = st.screen(this.x, ({ tang: 2.05, cotton: 2.02, stool: 1.55 }[u.hero] || 1.78) + air, this.z); this.tag.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px)${st.tagK}`;
     const hp = Math.max(0, u.hp / u.max), arm = Math.min(1, u.armor / u.max); if (arm !== L.arm) { L.arm = arm; this.el.arm.style.transform = `scaleX(${arm.toFixed(3)})`; } if (hp !== L.hp || u.hp !== L.raw) { L.raw = u.hp; L.hp = hp; this.el.hp.style.transform = `scaleX(${hp.toFixed(3)})`; if (this.me) this.el.name.textContent = Math.max(0, Math.round(u.hp)); this.tag.classList.toggle('low', hp < .34); }
     if (u.tokens !== L.tok) { L.tok = u.tokens; this.el.tok.hidden = !u.tokens; this.el.tok.textContent = u.tokens; }
     if (this.me) this.el.am.forEach((a, i) => { const q = clamp(u.ammo - i, 0, 1), w = q >= 1 ? 1 : Math.floor(q * 20) / 20; if (a._w !== w) { a._w = w; a.style.transform = `scaleX(${w})`; a.className = w >= 1 ? 'full' : ''; } });
@@ -2501,11 +2673,11 @@ class HeroView {
 }
 
 // ============================================================
-// 15. 音效與配樂：全部用程式即時合成，不需要音檔
+// 16. 音效與配樂：全部用程式即時合成，不需要音檔
 // ============================================================
 const VOL = { sfx: 3.4, music: .48 };                 // 兩條音軌的音量
 class Sound {
-  constructor() { this.sfxOn = true; this.musicOn = true; this.speed = 1; this.step = 0; this.last = {}; this.key = 293.66; this.scale = [0, 2, 4, 7, 9]; }
+  constructor() { this.sfxOn = true; this.musicOn = true; this.speed = 1; this.step = 0; this.last = {}; Object.assign(this, Sound.SONG.token); this.scale = [0, 2, 4, 7, 9]; }
   // 瀏覽器規定要先點一下畫面才能出聲
   unlock() {
     if (!this.ctx) {
@@ -2582,6 +2754,11 @@ class Sound {
       own() { [440, 587, 880].forEach((f, i) => T(f, f, .15, { type: 'triangle', v: .22, at: i * .06 })); }, lost() { [587, 440, 330].forEach((f, i) => T(f, f, .15, { type: 'triangle', v: .2, at: i * .07 })); },
       drape() { N(.26, { type: 'bandpass', f: 900, f2: 260, q: .6, v: .22 }); }, point() { T(1100, 1240, .035, { type: 'triangle', v: .13 }); },
       rankUp() { [[523, 0], [659, .1], [784, .2], [1047, .3], [1319, .44], [1568, .58]].forEach(([f, at]) => { T(f, f, .34, { type: 'square', v: .09, at }); T(f / 2, f / 2, .34, { type: 'triangle', v: .16, at }); }); N(.9, { type: 'highpass', f: 5200, v: .08, at: .44 }); },
+      combo() { [523, 659, 784, 1047].forEach((f, i) => { T(f, f, .13, { type: 'square', v: .1, at: i * .055 }); T(f * 2, f * 2, .1, { type: 'triangle', v: .12, at: i * .055 }); }); N(.12, { type: 'highpass', f: 4000, v: .14, at: .17 }); },
+      stamp() { T(190, 70, .11, { v: .5 }); N(.05, { type: 'lowpass', f: 1500, v: .4 }); T(900, 700, .04, { type: 'triangle', v: .12 }); },
+      unlock() { [[659, 0], [784, .09], [1047, .18], [1319, .3], [1568, .42]].forEach(([f, at]) => { T(f, f, .3, { type: 'triangle', v: .22, at }); T(f * 2, f * 2, .16, { type: 'sine', v: .08, at }); }); },
+      step() { [784, 1175].forEach((f, i) => T(f, f, .16, { type: 'triangle', v: .24, at: i * .08 })); },
+      beat() { T(125, 82, .11, { v: .42 }); T(112, 74, .12, { v: .32, at: .17 }); },
       ui() { T(620, 820, .05, { type: 'triangle', v: .2 }); }, pickHero() { T(392, 523, .07, { type: 'triangle', v: .25 }); T(659, 784, .09, { type: 'triangle', v: .22, at: .06 }); },
       win() { [[523, 0], [659, .13], [784, .26], [1047, .39], [784, .56], [1047, .69], [1319, .84]].forEach(([f, at]) => { T(f, f, .26, { type: 'square', v: .1, at }); T(f / 2, f / 2, .3, { type: 'triangle', v: .18, at }); }); },
       lose() { [[440, 0], [392, .2], [349, .4], [262, .62]].forEach(([f, at]) => T(f, f * .98, .32, { type: 'triangle', v: .24, at })); }
@@ -2590,27 +2767,36 @@ class Sound {
 
   // ---- 配樂：五聲音階的八小節循環，倒數時會加快；最後一攤用小調，聽起來比較緊張 ----
   tempo(k) { this.speed = k; }
-  startMusic(mode) { if (this.timer) return; [this.key, this.scale] = { ball: [329.63, [0, 2, 4, 7, 9]], zone: [261.63, [0, 2, 4, 7, 9]], solo: [246.94, [0, 3, 5, 7, 10]] }[mode] || [293.66, [0, 2, 4, 7, 9]]; this.step = 0; this.next = 0; this.timer = setInterval(() => this.pump(), 60); }
+  startMusic(mode) { if (this.timer && this.song === mode) return; clearInterval(this.timer); const m = Sound.SONG[mode] || Sound.SONG.token; this.song = mode; this.key = m.key; this.scale = m.scale || [0, 2, 4, 7, 9]; this.bpm = m.bpm; this.soft = !!m.soft; this.tune = m.tune; this.root = m.root; this.speed = 1; this.step = 0; this.next = 0; this.timer = setInterval(() => this.pump(), 60); }
   stopMusic() { clearInterval(this.timer); this.timer = null; this.speed = 1; }
   pump() {
     const c = this.ctx; if (!c || c.state !== 'running' || !this.musicOn) { this.next = 0; return; }
     if (!this.next || this.next < c.currentTime - .3) this.next = c.currentTime + .05;
-    while (this.next < c.currentTime + .18) { this.note(this.step, this.next); this.step = (this.step + 1) % 128; this.next += 60 / (116 * this.speed) / 4; }
+    while (this.next < c.currentTime + .18) { this.note(this.step, this.next); this.step = (this.step + 1) % 128; this.next += 60 / (this.bpm * this.speed) / 4; }
   }
   note(s, t0) {
     const b = this.mus, bar = s >> 4, q = s & 15, D = this.scale, hz = n => this.key * 2 ** ((D[((n % 5) + 5) % 5] + 12 * Math.floor(n / 5)) / 12);
-    if (!(s & 1)) { const n = Sound.TUNE[bar][q >> 1]; if (n !== null) { this.tone(b, hz(n), hz(n), .3, { type: 'triangle', v: .34, t0, up: .003 }); this.tone(b, hz(n + 5), hz(n + 5), .11, { type: 'square', v: .05, t0, up: .002 }); } }
-    const root = Sound.ROOT[bar]; if (q === 0 || q === 6 || q === 8 || q === 14) this.tone(b, hz(root) / 2, hz(root) / 2, .22, { type: 'triangle', v: .5, t0, up: .006 });
+    if (!(s & 1)) { const n = this.tune[bar][q >> 1]; if (n !== null) { this.tone(b, hz(n), hz(n), .3, { type: 'triangle', v: .34, t0, up: .003 }); this.tone(b, hz(n + 5), hz(n + 5), .11, { type: 'square', v: .05, t0, up: .002 }); } }
+    const root = this.root[bar]; if (this.soft) {      // 選單：慢慢的撥弦，沒有鼓
+      for (const [at, n] of [[0, 0], [4, 2], [8, 4], [12, 2]]) if (q === at) this.tone(b, hz(root + n) / 2, hz(root + n) / 2, .5, { type: 'triangle', v: at ? .16 : .3, t0, up: .008 }); if (q % 8 === 4) this.noise(b, .05, { type: 'highpass', f: 6500, v: .05, t0 }); return;
+    }
+    if (q === 0 || q === 6 || q === 8 || q === 14) this.tone(b, hz(root) / 2, hz(root) / 2, .22, { type: 'triangle', v: .5, t0, up: .006 });
     if (q % 8 === 0) this.tone(b, 130, 46, .13, { v: .62, t0 }); if (q % 8 === 4) this.noise(b, .09, { type: 'bandpass', f: 1900, q: .7, v: .26, t0 });
     if (!(s & 1)) this.noise(b, .03, { type: 'highpass', f: 7500, v: q % 4 === 2 ? .13 : .06, t0 }); if (q === 3 || q === 11 || q === 14) this.tone(b, 1050, 980, .035, { type: 'triangle', v: .16, t0 });
   }
 }
 const _ = null;
-Sound.TUNE = [[3, _, 4, 5, 6, _, 5, 4], [3, _, 2, 3, 4, _, _, _], [5, _, 5, 4, 3, 2, 1, 2], [3, _, _, 2, 1, _, _, _], [2, _, 3, 4, 5, _, 4, 3], [7, _, 6, 5, 4, _, 3, _], [4, 5, 4, 3, 2, _, 1, 2], [0, _, _, 3, 5, _, _, _]];
-Sound.ROOT = [0, 0, 4, 3, 4, 0, 1, 0];
+// 每種模式一首。tune 是八小節的旋律（五聲音階的第幾個音，_ 是休息），root 是每小節的低音
+Sound.SONG = {
+  token: { key: 293.66, bpm: 116, root: [0, 0, 4, 3, 4, 0, 1, 0], tune: [[3, _, 4, 5, 6, _, 5, 4], [3, _, 2, 3, 4, _, _, _], [5, _, 5, 4, 3, 2, 1, 2], [3, _, _, 2, 1, _, _, _], [2, _, 3, 4, 5, _, 4, 3], [7, _, 6, 5, 4, _, 3, _], [4, 5, 4, 3, 2, _, 1, 2], [0, _, _, 3, 5, _, _, _]] },
+  ball: { key: 329.63, bpm: 126, root: [0, 0, 3, 4, 0, 3, 4, 0], tune: [[5, _, 5, 6, 7, _, 5, _], [4, _, 4, 5, 6, _, _, _], [5, 6, 7, _, 8, _, 7, 6], [5, _, 4, _, 3, _, _, _], [3, 3, _, 4, 5, _, 3, _], [6, 6, _, 5, 4, _, _, _], [5, _, 6, 5, 4, 3, 2, _], [3, _, _, 5, 3, _, _, _]] },
+  zone: { key: 261.63, bpm: 112, root: [0, 3, 0, 4, 3, 4, 1, 0], tune: [[0, _, 3, _, 2, 3, _, 4], [5, _, 4, 3, _, 2, _, _], [0, _, 3, _, 2, 3, _, 5], [6, _, 5, 4, 3, _, _, _], [7, _, 6, 5, _, 4, 5, _], [6, _, 5, 4, _, 3, _, _], [4, 3, 2, _, 3, 2, 1, _], [0, _, 2, _, 0, _, _, _]] },
+  solo: { key: 246.94, bpm: 120, scale: [0, 3, 5, 7, 10], root: [0, 0, 3, 0, 3, 0, 4, 0], tune: [[5, _, _, 7, 8, _, 7, _], [9, _, 8, 7, 5, _, _, _], [5, _, _, 7, 8, _, 10, _], [9, 8, _, 7, 8, _, _, _], [10, _, 10, 9, 8, _, 9, _], [8, _, 7, _, 5, _, 7, _], [8, 8, 7, _, 6, 6, 5, _], [5, _, _, _, 5, _, _, _]] },
+  menu: { key: 293.66, bpm: 86, soft: true, root: [0, 3, 4, 0, 3, 4, 1, 0], tune: [[3, _, _, 5, _, _, 4, _], [3, _, _, _, 2, _, _, _], [4, _, _, 5, _, _, 6, _], [5, _, _, _, _, _, _, _], [7, _, _, 6, _, _, 5, _], [4, _, _, 5, 3, _, _, _], [2, _, _, 3, _, _, 4, _], [3, _, _, _, _, _, _, _]] }
+};
 
 // ============================================================
-// 16. 排位賽：段位、加減分、電腦強度、下一場抽什麼
+// 17. 排位賽：段位、加減分、電腦強度、下一場抽什麼
 // ============================================================
 // 每個段位有三顆星，每顆星 100 分；1500 分以上是夜市傳說。loss 是輸一場扣幾分。
 const TIERS = [
@@ -2661,16 +2847,18 @@ function rollNext(rank, rnd = Math.random) {
   rank.bag = (rank.bag || []).filter(m => MODES[m]); if (!rank.bag.length) { rank.bag = mix(MODE_IDS); if (rank.bag[0] === rank.lastMode) rank.bag.push(rank.bag.shift()); }
   const mode = rank.bag.shift(), maps = MAPS[mode].filter(m => m.id !== (rank.seen || {})[mode]), map = maps[rnd() * maps.length | 0].id, all = mix(HERO_IDS);
   rank.lastMode = mode; (rank.seen ||= {})[mode] = map;
-  return rank.next = { mode, map, pals: all.slice(0, 3), foes: mix(HERO_IDS).slice(0, 3) };        // 隊友多抽一個，免得跟玩家撞角色
+  return rank.next = { mode, map, pals: all.slice(0, 3), foes: mix(HERO_IDS).slice(0, 3), tastes: rollTastes(rnd) };        // 隊友多抽一個，免得跟玩家撞角色
 }
+const rollTastes = (rnd = Math.random) => Array.from({ length: 8 }, () => rnd() < .45 ? 0 : 1 + (rnd() * 3 | 0));      // 電腦角色隨機換口味，場上比較熱鬧
 // 依照抽到的內容和玩家選的角色排出名單
-function lineup(hero, next) {
-  if (next.mode === 'solo') return [hero, ...HERO_IDS.filter(h => h !== hero)].map((h, i) => ({ hero: h, team: i, human: !i }));
-  return [{ hero, team: 0, human: true }, ...next.pals.filter(h => h !== hero).slice(0, 2).map(h => ({ hero: h, team: 0 })), ...next.foes.map(h => ({ hero: h, team: 1 }))];
+function lineup(hero, next, flavor = 0) {
+  const dress = L => L.map((r, i) => ({ ...r, flavor: i ? next.tastes?.[i] || 0 : flavor }));
+  if (next.mode === 'solo') return dress([hero, ...HERO_IDS.filter(h => h !== hero)].map((h, i) => ({ hero: h, team: i, human: !i })));
+  return dress([{ hero, team: 0, human: true }, ...next.pals.filter(h => h !== hero).slice(0, 2).map(h => ({ hero: h, team: 0 })), ...next.foes.map(h => ({ hero: h, team: 1 }))]);
 }
 
 // ============================================================
-// 17. 操作：手機雙搖桿、電腦鍵盤滑鼠，都轉成同一組指令
+// 18. 操作：手機雙搖桿、電腦鍵盤滑鼠，都轉成同一組指令
 // ============================================================
 class Input {
   constructor(layer) {
@@ -2699,7 +2887,7 @@ class Input {
     // 搖桿跟著手指落點走，不用低頭找
     const [cx, cy, r] = this.center(k), float = k !== 'S' && hyp(x - cx, y - cy) > r * .55;
     const bx = float ? clamp(x, r + 4, innerWidth - r - 4) : cx, by = float ? clamp(y, r + 4, innerHeight - r - 4) : cy;
-    this.sticks[k] = { id: e.pointerId, bx, by, ox: bx - cx, oy: by - cy, dx: 0, dy: 0, r: Math.min(56, r), t: performance.now(), moved: false }; this.move(e);
+    this.sticks[k] = { id: e.pointerId, bx, by, ox: bx - cx, oy: by - cy, dx: 0, dy: 0, r: r > 70 ? 66 : Math.min(56, r), t: performance.now(), moved: false }; this.move(e);
   }
   move(e) {
     if (e.pointerType === 'mouse') { this.mouse = [e.clientX, e.clientY]; if (hyp(e.movementX || 0, e.movementY || 0) > 2) this.setTouch(false); return; }
@@ -2714,7 +2902,7 @@ class Input {
       const s = this.sticks[k]; if (s.id !== e.pointerId) continue; delete this.sticks[k]; this.draw(k, null);
       if (k === 'L' || cancel || !this.on) continue;
       const a = this.vec(s, k === 'S'), out = a || (s.moved ? null : { auto: true });       // 沒拖就放開＝自動瞄準；拖回中心＝取消
-      if (out) { if (k === 'S') this.super = out; else { this.fire = out; this.fire.age = 0; } this.used[k] = true; }
+      if (out) { if (k === 'S') this.super = out; else { this.fire = out; this.fire.age = 0; } this.used[k] = true; if (a) this.used.aim = true; }
     }
   }
   vec(s, isSuper) { const m = hyp(s.dx, s.dy) / s.r; return m < .28 ? null : { ang: Math.atan2(s.dy, s.dx), k: Math.min(1, (m - .2) / .8), isSuper }; }
@@ -2739,7 +2927,7 @@ class Input {
 }
 
 // ============================================================
-// 18. 流程：點菜單（選角、選場地、排位）→ 布簾 → 倒數 → 對戰 → 結帳單
+// 19. 流程：點菜單（選角、選場地、排位）→ 布簾 → 倒數 → 對戰 → 結帳單
 // ============================================================
 const STEP = 1 / 60, touchUI = matchMedia('(pointer: coarse)').matches, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 document.body.classList.toggle('touch', touchUI);
@@ -2749,12 +2937,20 @@ const remember = o => { Object.assign(memo, o); try { localStorage.setItem('yesh
 const sound = new Sound(); sound.sfxOn = memo.sfx !== false; sound.musicOn = memo.music !== false;
 const stage = (() => { try { return new Stage($('gl')); } catch (e) { $('go').textContent = '這個瀏覽器開不了 3D 畫面'; throw e; } })();
 const input = new Input($('pad'));
-const FACES = stage.thumbs(), faces = (ids, team) => ids.map(h => `<img src="${FACES[h][team]}" alt="${HEROES[h].name}">`).join('');
+// 大頭照：用到才拍，拍過就留著。list 是 [角色, 隊伍, 口味]
+const Faces = {
+  done: {}, need(list) { const todo = list.filter(k => !this.done[k]); if (todo.length) stage.thumbs(todo).forEach((url, i) => { this.done[todo[i]] = url; }); },
+  get(h, t = 0, f = 0) { const k = [h, t, f]; this.need([k]); return this.done[k]; },
+  row(L) { this.need(L.map(r => [r.hero, r.team ? 1 : 0, r.flavor || 0])); return L.map(r => `<img src="${this.get(r.hero, r.team ? 1 : 0, r.flavor || 0)}" alt="${HEROES[r.hero].name}">`).join(''); }
+};
+// 集點卡與穿哪個口味
+const cards = memo.cards && typeof memo.cards === 'object' ? memo.cards : {}, wear = memo.wear && typeof memo.wear === 'object' ? memo.wear : {};
+const stampsOf = h => clamp(cards[h] | 0, 0, CARD), wearOf = h => { const f = wear[h] | 0; return f > 0 && f < openFlavors(stampsOf(h)) ? f : 0; };
 let mode = 'menu', paused = false, sim = null, me = null, acc = 0, last = performance.now(), intro = 0, stop = 0, ending = 0, covered = false;
 let hero = HERO_IDS.includes(memo.hero) ? memo.hero : 'boba', level = LEVELS[memo.level] ? memo.level : 'easy', tab = memo.tab === 'rank' ? 'rank' : 'free';
 let game = MODES[memo.mode] ? memo.mode : 'token', spot = (memo.maps ||= {})[game] || 'any';       // 自由對戰選的模式與地圖；any 是隨機
 const rank = loadRank(memo.rank);
-let ranked = false, tally = null, rankNote = '';                      // 這一局是不是排位、打完的加減分、要提醒的話
+let ranked = false, tally = null, rankNote = '', drill = false, stamped = null, look = 0;                      // 這一局是不是排位、打完的加減分、要提醒的話
 const LEVEL_NAME = { easy: '小辣', normal: '中辣', hard: '大辣' };
 
 // ---- 小地圖：選單縮圖、排位預告、最後一攤的小地圖都用這個畫 ----
@@ -2787,6 +2983,9 @@ const hud = {
     const el = nums[numI++ % nums.length], jx = (Math.random() - .5) * 34; el.textContent = txt; el.className = 'num ' + cls; const T = (dy, s) => `translate(${x + jx}px,${y + dy}px) translate(-50%,-50%) scale(${s})`;
     el.getAnimations().forEach(a => a.cancel()); el.animate([{ transform: T(0, .5), opacity: 1 }, { transform: T(-20, cls === 'ko' ? 1.5 : 1.2), opacity: 1, offset: .2 }, { transform: T(-32, 1), opacity: 1, offset: .65 }, { transform: T(-46, .9), opacity: 0 }], { duration: cls === 'ko' ? 1100 : 720, easing: 'ease-out', fill: 'forwards' });
   },
+  combo(n) { const el = $('combo'); el.textContent = ['', '', '買一送一！', '加量不加價！', '全場大賣！'][Math.min(n, 4)]; el.dataset.n = Math.min(n, 4); el.getAnimations().forEach(a => a.cancel()); el.animate([{ opacity: 0, transform: 'translateX(-50%) rotate(-9deg) scale(2.1)' }, { opacity: 1, transform: 'translateX(-50%) rotate(-4deg) scale(1)', offset: .14 }, { opacity: 1, transform: 'translateX(-50%) rotate(-4deg) scale(1)', offset: .78 }, { opacity: 0, transform: 'translateX(-50%) rotate(-4deg) scale(.9)' }], { duration: 1700, fill: 'forwards' }); },
+  // 快倒下時畫面邊緣發紅、有心跳聲
+  danger(dt) { const on = mode === 'play' && me.alive && me.hp < me.max * .3; if (this._d !== on) { this._d = on; $('low').hidden = !on; this._beat = .15; } if (on && (this._beat -= dt) <= 0) { this._beat = .95; sound.play('beat'); } },
   hurt() { $('ouch').animate([{ opacity: .8 }, { opacity: 0 }], 320); },
   freeze(t) { stop = Math.max(stop, t); },
   toast(txt, cls = '', ms = 2200) { const el = $('toast'); el.textContent = txt; el.className = cls; el.getAnimations().forEach(a => a.cancel()); el.animate([{ opacity: 0, transform: 'translate(-50%,-14px)' }, { opacity: 1, transform: 'translate(-50%,0)', offset: .1 }, { opacity: 1, transform: 'translate(-50%,0)', offset: .85 }, { opacity: 0, transform: 'translate(-50%,-6px)' }], { duration: ms, fill: 'forwards' }); },
@@ -2806,7 +3005,7 @@ const hud = {
   },
   clock() { const t = Math.max(0, Math.ceil((sim.safe ? 123 : sim.rule.time) - sim.time)), s = sim.overtime ? '加時' : `${t / 60 | 0}:${String(t % 60).padStart(2, '0')}`; if (this._c !== s) { this._c = s; $('clock').textContent = s; $('clock').classList.toggle('hot', t <= 20); } },
   superBar() { const q = Math.round(me.super * 40) / 40; if (this._s !== q) { this._s = q; $('stickS').style.setProperty('--q', q); $('stickS').classList.toggle('ready', q >= 1); } },
-  superReady() { $('stickS').animate([{ scale: 1.35 }, { scale: 1 }], 320); if (!memo.superTip) { remember({ superTip: 1 }); this.toast(input.touch ? '大招好了！點黃色按鈕' : '大招好了！按空白鍵', 'warn'); } },
+  superReady() { $('stickS').animate([{ scale: 1.35 }, { scale: 1 }], 320); if (!memo.superTip && !drill) { remember({ superTip: 1 }); this.toast(input.touch ? '大招好了！點黃色按鈕' : '大招好了！按空白鍵', 'warn'); } },
   // 貢丸足球
   goal(e, u) { const s = sim.score; if (sim.phase === 'play') big(e.team === 0 ? '進球！' : '被進球…', e.team === 0 ? 'win' : 'lose'); this.toast(`${u ? (u === me ? '你' : u.h.name) + (e.own ? '踢進自家湯鍋' : '踢進了') + '，' : ''}${s[0]} 比 ${s[1]}`, e.team === 0 ? 'ally' : 'foe', 2000); input.reset(); },
   kickoff() { big('開踢！'); },
@@ -2827,10 +3026,11 @@ const hud = {
     if (sim.ball) { const b = sim.ball; kind = 'ball'; if (!b.sunk && !sim.holds(me)) f = b; }
     else if (sim.spots) { kind = 'spot'; if (me.alive) for (const s of sim.spots) { const d = hyp(s.x - me.x, s.y - me.y) + (s.own === 0 ? 8 : 0); if (!f || d < f.d) f = { x: s.x, y: s.y, d }; } }
     else if (sim.safe) { kind = 'spot'; if (me.alive && sim.time > 15) { const s = sim.safeAt(sim.time + 2.5); if (!sim.inSafe(me.x, me.y, s)) f = { x: clamp(me.x, Math.min(W / 2, s.l + 1.5), Math.max(W / 2, s.r - 1.5)), y: clamp(me.y, Math.min(H / 2, s.t + 1.5), Math.max(H / 2, s.b - 1.5)) }; } }
+    else if (drill) { kind = 'spot'; const at = LESSONS[coach.i]?.at; if (at) f = { x: DRILL[at][0], y: DRILL[at][1] }; }
     else if (sim.count.team === 1 && me.alive) for (const u of sim.units) if (u.team === 1 && u.alive && u.tokens && sim.sees(0, u) && (!f || u.tokens > f.tokens)) f = u;
     if (this._k !== kind) { this._k = kind; el.className = kind; }
     const [x, y] = f ? stage.screen(wx(f.x), .6, wz(f.y)) : [0, 0], w = stage.w, h = stage.h, top = sim.safe && w < h ? 200 : 88, bot = w < h ? h - 250 : h - 30; el.hidden = !f || (x > 12 && x < w - 12 && y > 58 && y < bot); if (el.hidden) return;
-    const px = clamp(x, 34, w - 34), py = clamp(y, top, bot), a = Math.atan2(y - py || y - h / 2, x - px || (x - w / 2) * .02); el.style.transform = `translate(${px}px,${py}px)`; el.firstElementChild.style.transform = `rotate(${a}rad)`; el.lastElementChild.textContent = kind ? '' : f.tokens;
+    const e = 34 + (this.edge || 0), px = clamp(x, e, w - e), py = clamp(y, top, bot), a = Math.atan2(y - py || (y - h / 2) * .02, x - px || (x - w / 2) * .02); el.style.transform = `translate(${px}px,${py}px)`; el.firstElementChild.style.transform = `rotate(${a}rad)`; el.lastElementChild.textContent = kind ? '' : f.tokens;
   },
   dead(by) { if (!sim.rule.respawn) return; $('dead').hidden = false; $('dead').querySelector('span').textContent = by ? `被${by.h.name}打倒了` : '被打倒了'; },
   alive() { $('dead').hidden = true; }
@@ -2851,25 +3051,58 @@ async function curtain(title, note, fn) {
 const MIX = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // 自由對戰：隊友和對手每局重抽；地圖選隨機就從這個模式裡抽一張
 let lastMap = '';
-function freeMatch() { const L = MAPS[game], pick = L.find(m => m.id === spot) || MIX(L.length > 1 ? L.filter(m => m.id !== lastMap) : L)[0]; return { mode: game, map: pick.id, pals: MIX(HERO_IDS).slice(0, 3), foes: MIX(HERO_IDS).slice(0, 3) }; }
-function launch() { if (curtain.on) return; sound.unlock(); sound.play('ui'); const cfg = tab === 'rank' ? rank.next : freeMatch(), map = mapById(cfg.map); curtain(MODES[cfg.mode].name, `${tab === 'rank' ? '排位賽・' : ''}${map.name}`, () => startMatch(cfg)); }
+function freeMatch() { const L = MAPS[game], pick = L.find(m => m.id === spot) || MIX(L.length > 1 ? L.filter(m => m.id !== lastMap) : L)[0]; return { mode: game, map: pick.id, pals: MIX(HERO_IDS).slice(0, 3), foes: MIX(HERO_IDS).slice(0, 3), tastes: rollTastes() }; }
+function launch() { if (curtain.on) return; sound.unlock(); sound.play('ui'); $('placeBox').hidden = $('howBox').hidden = true; const cfg = tab === 'rank' ? rank.next : freeMatch(), map = mapById(cfg.map); curtain(MODES[cfg.mode].name, `${tab === 'rank' ? '排位賽・' : ''}${map.name}`, () => startMatch(cfg)); }
 function startMatch(cfg = tab === 'rank' ? rank.next : freeMatch()) {
   ranked = tab === 'rank'; tally = null; lastMap = cfg.map; if (ranked) rank.live = true; remember({ hero, level, tab, rank, games: (memo.games || 0) + 1 });
   const foe = ranked ? foeSkill(rank.p) : level, pal = ranked ? allySkill(rank.p) : 'normal', map = mapById(cfg.map);
-  sim = new Sim({ map, seed: Date.now() % 1e9, roster: lineup(hero, cfg).map(r => ({ ...r, level: r.human ? undefined : r.team ? foe : pal })) });
-  me = sim.units[0]; stage.start(sim, me); input.reset(); input.used = {}; mode = 'intro'; intro = 2.1; acc = stop = 0; paused = false;
-  for (const m of MODE_IDS) document.body.classList.toggle('m-' + m, m === sim.mode);
-  for (const id of ['menu', 'over', 'pauseBox', 'placeBox', 'howBox', 'dead', 'count', 'arrow']) $(id).hidden = true; $('hud').hidden = $('tags').hidden = false; $('mini').hidden = !sim.safe;
-  const [a, b] = sim.safe ? ['還剩', '辣椒'] : ['我方', '敵方']; $('s0').querySelector('small').textContent = a; $('s1').querySelector('small').textContent = b;
-  for (const t of [0, 1]) $('s' + t)._n = -1; hud._c = hud._s = hud._h = null; hud.kickIcon(); hud.score(); hud.clock(); hud.superBar(); if (sim.safe) hud.mini(); hud.toast(sim.rule.aim, '', 4600); $('tips').className = 'show';
-  sound.speed = 1; sound.stopMusic(); sound.startMusic(sim.mode); $('big').textContent = '';
+  enter(new Sim({ map, seed: Date.now() % 1e9, roster: lineup(hero, cfg, wearOf(hero)).map(r => ({ ...r, level: r.human ? undefined : r.team ? foe : pal })) })); hud.toast(sim.rule.aim, '', 4600);
 }
+// 進場：正式對戰和試吃共用
+function enter(next) {
+  sim = next; drill = sim.mode === 'drill'; me = sim.units[0]; stage.start(sim, me); input.reset(); input.used = {}; mode = 'intro'; intro = drill ? .01 : 2.1; acc = stop = 0; paused = false; stamped = null;
+  for (const m in MODES) document.body.classList.toggle('m-' + m, m === sim.mode);
+  for (const id of ['menu', 'over', 'pauseBox', 'placeBox', 'howBox', 'dead', 'count', 'arrow', 'low']) $(id).hidden = true; $('hud').hidden = $('tags').hidden = false; $('mini').hidden = !sim.safe; $('coach').hidden = !drill; $('hud').dataset.hint = ''; hud._d = false;
+  const [a, b] = sim.safe ? ['還剩', '辣椒'] : ['我方', '敵方']; $('s0').querySelector('small').textContent = a; $('s1').querySelector('small').textContent = b;
+  for (const t of [0, 1]) $('s' + t)._n = -1; hud._c = hud._s = hud._h = null; hud.kickIcon(); hud.superBar(); if (!drill) { hud.score(); hud.clock(); } if (sim.safe) hud.mini(); $('tips').className = drill ? '' : 'show';
+  sound.startMusic(sim.mode); $('big').textContent = '';
+}
+
+// ---- 試吃：找幾張練習凳來打，第一次玩會一步一步帶 ----
+const LESSONS = [
+  { do: ['拖曳左邊，走進黃圈', '按 WASD 走進黃圈'], at: 'goal', hint: 'L', ok: () => hyp(me.x - DRILL.goal[0], me.y - DRILL.goal[1]) < DRILL.goal[2] },
+  { do: ['點一下右邊，自動瞄準練習凳', '按滑鼠左鍵攻擊練習凳'], hint: 'R', ok: ev => ev.some(e => e.t === 'hit' && e.by === me.id) },
+  { do: ['按住右邊拖曳瞄準，放開就射', '移動滑鼠瞄準，打倒一張練習凳'], hint: 'R', ok: ev => input.touch ? coach.aimed && ev.some(e => e.t === 'hit' && e.by === me.id) : ev.some(e => e.t === 'ko' && e.by === me.id) },
+  { do: ['大招好了！點黃色按鈕', '大招好了！按空白鍵'], hint: 'S', on: () => { me.super = 1; }, ok: ev => ev.some(e => e.t === 'super' && e.u === me.id) },
+  { do: ['躲進左邊的蒸氣，敵人就看不到你', '躲進左邊的蒸氣，敵人就看不到你'], at: 'hide', ok: () => me.inSteam }
+];
+const coach = {
+  start() { this.i = memo.taught ? LESSONS.length : 0; this.show(); },
+  show() {
+    const l = LESSONS[this.i], c = $('coach'), t = c.firstElementChild; this.aimed = false; stage.mark(l?.at ? DRILL[l.at] : null); l?.on?.(); $('hud').dataset.hint = l?.hint || ''; $('line').hidden = $('fight').hidden = !!l;
+    t.querySelector('b').textContent = l ? l.do[input.touch ? 0 : 1] : `試吃${me.h.name}中`; t.querySelector('small').textContent = l ? '' : '大招會自動集滿，點頭像換角色';
+    t.querySelector('i').innerHTML = l ? LESSONS.map((_, k) => `<u class="${k < this.i ? 'on' : k === this.i ? 'now' : ''}"></u>`).join('') : ''; pop(t, 1.08, 220);
+    if (!l) $('line').innerHTML = HERO_IDS.map(id => `<button role="radio" aria-checked="${id === hero}" aria-label="${HEROES[id].name}" data-id="${id}"><img src="${Faces.get(id, 0, wearOf(id))}" alt=""></button>`).join('');
+  },
+  tick(ev) {
+    const l = LESSONS[this.i]; if (!l) return; if (input.used.aim) { input.used.aim = false; this.aimed = true; }
+    if (!l.ok(ev)) return; sound.play('step'); this.i++; this.show(); if (this.i === LESSONS.length) { remember({ taught: 1, superTip: 1 }); document.body.classList.remove('fresh'); sound.play('unlock'); big('學會了！', 'win'); }
+  }
+};
+const dish = () => new Sim({ map: DRILL, seed: 7, roster: [{ hero, team: 0, human: true, flavor: wearOf(hero) }, ...DRILL.dolls.map(() => ({ hero: 'stool', team: 1 }))] });
+function tryOut() { if (curtain.on) return; sound.unlock(); sound.play('ui'); curtain('試吃', `${HEROES[hero].name}・${HEROES[hero].food}`, () => { ranked = false; enter(dish()); coach.start(); }); }
+// 練習到一半換角色：站在原地直接換
+function swap(id) {
+  if (!drill || curtain.on || id === hero) return; const { x, y, face } = me, at = stage.focus.clone(); showHero(id); enter(dish()); Object.assign(me, { x, y, px: x, py: y, face }); stage.views[0].snap(); stage.focus.copy(at); stage.zoom = 1.06; stage.fx.ring(wx(x), wz(y), '#ffe14a', .3, 1.9, .45); coach.start();
+}
+const greet = () => document.body.classList.toggle('fresh', !memo.taught && (memo.games || 0) < 2);      // 還沒玩過幾局：選單上提醒可以先試吃
 function toMenu() {
-  mode = 'menu'; paused = false; sim = me = null; input.on = false; input.reset(); stage.clear(); sound.stopMusic(); $('hud').hidden = $('tags').hidden = $('over').hidden = $('pauseBox').hidden = true; $('menu').hidden = false; showTab(tab, true); layout();
+  greet();
+  mode = 'menu'; paused = drill = false; sim = me = null; input.on = false; input.reset(); stage.clear(); sound.startMusic('menu'); $('hud').hidden = $('tags').hidden = $('over').hidden = $('pauseBox').hidden = true; $('menu').hidden = false; showHero(hero, true); showTab(tab, true); layout(); warmFaces();
 }
 const goMenu = () => { sound.play('ui'); curtain('夜市搶攤', '', toMenu); };
 function setPause(p) {
-  if (mode !== 'play' || paused === p) return; paused = p; input.on = !p; input.reset(); $('pauseBox').hidden = !p; $('redo').hidden = ranked; $('quit').textContent = ranked ? '放棄（算輸）' : '回點菜單'; $('quit')._sure = false; $('quit').parentElement.classList.toggle('one', ranked);
+  if (drill) { if (p && !document.hidden) goMenu(); return; } if (mode !== 'play' || paused === p) return; paused = p; input.on = !p; input.reset(); $('pauseBox').hidden = !p; $('redo').hidden = ranked; $('quit').textContent = ranked ? '放棄（算輸）' : '回點菜單'; $('quit')._sure = false; $('quit').parentElement.classList.toggle('one', ranked);
   if (p) { sound.stopMusic(); $('resume').focus({ preventScroll: true }); } else { sound.startMusic(sim.mode); last = performance.now(); }
 }
 function quit() {
@@ -2885,18 +3118,20 @@ function finish(e) {
   const solo = !!sim.safe, win = solo ? sim.place <= 4 : e.team === 0, draw = !solo && e.team < 0;
   if (solo) big(sim.place === 1 ? '撐到最後！' : `第 ${sim.place} 名`, win ? 'win' : 'lose'); else big(draw ? '平手！' : win ? '大賣啦！' : '收攤了…', win ? 'win' : 'lose');
   sound.play(win ? 'win' : 'lose'); if (win) { remember({ wins: (memo.wins || 0) + 1 }); for (const u of sim.units) if (u.team === 0 && u.alive) stage.fx.burst(wx(u.x), wz(u.y), ['#ffd23f', '#fff3d6', '#ff7a4a', '#2e9dff'], 16, { v: 3.5, up: 8, s: 1.2, life: 1.5, y: 1.2 }); }
-  if (ranked) { tally = applyRank(rank, solo ? { solo, place: sim.place } : { win, draw, mvp: bestOf(sim.units.filter(u => u.team === 0)) === me }); rollNext(rank); remember({ rank }); }
+  const best = solo ? sim.place === 1 : !draw && bestOf(sim.units.filter(u => u.team === 0)) === me, had = stampsOf(hero), got = Math.min(CARD - had, stampsFor({ win, best })); cards[hero] = had + got; stamped = { had, got }; remember({ cards });
+  $('low').hidden = true; if (ranked) { tally = applyRank(rank, solo ? { solo, place: sim.place } : { win, draw, mvp: bestOf(sim.units.filter(u => u.team === 0)) === me }); rollNext(rank); remember({ rank }); }
 }
 const kilo = n => n < 1000 ? n : (n / 1000).toFixed(1) + 'k';
 function showResult() {
   mode = 'over'; const U = sim.units, solo = !!sim.safe, win = solo ? sim.place <= 4 : sim.winner === 0, draw = !solo && sim.winner < 0, sec = Math.round(sim.time);
   $('overT').textContent = solo ? sim.place === 1 ? '撐到最後！' : `第 ${sim.place} 名` : draw ? '平手' : win ? '大賣啦！' : '收攤了…'; $('over').className = 'sheet ' + (win ? 'win' : draw ? 'draw' : 'lose') + (solo ? ' solo' : '');
   $('overS').textContent = solo ? `撐了 ${sec} 秒，打倒 ${me.stats.ko} 個對手` : sim.ball ? `我方 ${sim.score[0]} 比 ${sim.score[1]} 敵方，共 ${sec} 秒` : sim.spots ? `我方占 ${Math.floor(sim.hold[0])}%，敵方占 ${Math.floor(sim.hold[1])}%，共 ${sec} 秒` : { hold: win ? '我方守住了 10 枚代幣' : '敵方守住了 10 枚代幣', time: win ? '時間到，我方代幣比較多' : '時間到，敵方代幣比較多', draw: '加時也分不出勝負' }[sim.reason] + `，共 ${sec} 秒`;
+  Faces.need(U.map(u => [u.hero, u.team ? 1 : 0, u.flavor]));
   // 帳單：團體戰分兩隊列，最後一攤照名次列
   const mvp = solo ? [] : [0, 1].map(t => bestOf(U.filter(u => u.team === t))), col = solo ? ['辣椒', u => u.tokens] : sim.ball ? ['進球', u => u.stats.goal] : sim.spots ? ['占點', u => Math.round(u.stats.spot) + ' 秒'] : ['代幣', u => u.stats.token];
-  const who = u => `<th><img src="${FACES[u.hero][u.team ? 1 : 0]}" alt=""><span>${u === me ? '你' : u.h.name}</span>${mvp.includes(u) ? '<mark>最佳</mark>' : ''}</th>`, row = u => `<tr class="t${u.team ? 1 : 0}${u === me ? ' me' : ''}">${solo ? `<td class="no">${u.place || '在場'}</td>` : ''}${who(u)}<td>${u.stats.ko}</td>${solo ? '' : `<td>${u.stats.down}</td>`}<td>${col[1](u)}</td><td>${kilo(u.stats.dmg)}</td></tr>`;
+  const who = u => `<th><img src="${Faces.get(u.hero, u.team ? 1 : 0, u.flavor)}" alt=""><span>${u === me ? '你' : u.h.name}</span>${mvp.includes(u) ? '<mark>最佳</mark>' : ''}</th>`, row = u => `<tr class="t${u.team ? 1 : 0}${u === me ? ' me' : ''}">${solo ? `<td class="no">${u.place || '在場'}</td>` : ''}${who(u)}<td>${u.stats.ko}</td>${solo ? '' : `<td>${u.stats.down}</td>`}<td>${col[1](u)}</td><td>${kilo(u.stats.dmg)}</td></tr>`;
   $('bill').innerHTML = `<tr>${solo ? '<td class="no">名次</td>' : ''}<th>品項</th><td>擊倒</td>${solo ? '' : '<td>倒下</td>'}<td>${col[0]}</td><td>傷害</td></tr>` + (solo ? [...U].sort((a, b) => a.place - b.place || pts(b) - pts(a)).map(row).join('') : [0, 1].map(t => U.filter(u => u.team === t).map(row).join('')).join('<tr class="cut"><td colspan="5"></td></tr>'));
-  $('wins').textContent = ranked ? `排位 ${rank.w} 勝 ${rank.l} 敗・最高 ${rank.best} 分` : `累計 ${memo.games || 1} 局，贏 ${memo.wins || 0} 局`; $('again').textContent = ranked ? `下一場：${MODES[rank.next.mode].name}` : '再來一局'; $('home').textContent = ranked ? '回點菜單' : '換角色或場地';
+  showStamps(); $('again').textContent = ranked ? `下一場：${MODES[rank.next.mode].name}` : '再來一局'; $('home').textContent = '回點菜單';
   $('rankUp').hidden = !ranked; if (ranked) countRank(tally); $('over').hidden = false; $('hud').hidden = $('tags').hidden = true; $('over').scrollTop = 0; $('again').focus({ preventScroll: true });
 }
 
@@ -2904,9 +3139,9 @@ function showResult() {
 const rankBar = (p, note) => { const r = rankOf(p); return `${lantern(p)}<div><b>${r.label}<em>${p} 分</em></b><i><s style="width:${r.top ? 100 : r.into}%;background:${r.tier.color}"></s></i><small>${note}</small></div>`; };
 const nextStar = p => { const r = rankOf(p); return r.top ? '最高段位，看你能衝到幾分' : `再 ${100 - r.into} 分升${r.star === 3 ? '上' + TIERS[r.t + 1].name : STARS[r.star + 1]}`; };
 function showRank(note) {
-  const n = rank.next, map = mapById(n.map), L = lineup(hero, n);
+  const n = rank.next, map = mapById(n.map), L = lineup(hero, n, wearOf(hero));
   $('rankNow').innerHTML = rankBar(rank.p, note || nextStar(rank.p) + (rank.w + rank.l ? `・${rank.w} 勝 ${rank.l} 敗` : '')); drawMap($('next').querySelector('canvas'), map, map.mode === 'solo' ? 3 : 4);
-  $('next').querySelector('b').textContent = `下一場：${MODES[n.mode].name}・${map.name}`; $('next').querySelector('p').innerHTML = n.mode === 'solo' ? `<span>對手</span>${faces(L.slice(1).map(r => r.hero), 1)}` : `<span>隊友</span>${faces(L.slice(1, 3).map(r => r.hero), 0)}<span>對手</span>${faces(n.foes, 1)}`;
+  $('next').querySelector('b').textContent = `下一場：${MODES[n.mode].name}・${map.name}`; $('next').querySelector('p').innerHTML = n.mode === 'solo' ? `<span>對手</span>${Faces.row(L.slice(1))}` : `<span>隊友</span>${Faces.row(L.slice(1, 3))}<span>對手</span>${Faces.row(L.slice(3))}`;
 }
 // 結帳時分數慢慢加上去，升星升段會亮一下
 function countRank({ from, to, d, why }) {
@@ -2919,15 +3154,38 @@ function countRank({ from, to, d, why }) {
   }; box.classList.remove('glow'); requestAnimationFrame(go);
 }
 
+// ---- 集點卡 ----
+// 結帳時一點一點蓋上去，解鎖新口味會提醒
+function showStamps() {
+  const { had, got } = stamped, n = had + got, box = $('card'), was = openFlavors(had), now = openFlavors(n), F = FLAVORS[hero], next = UNLOCK[now];
+  box.innerHTML = `<p><b>${HEROES[hero].name}集點卡</b><span></span></p><i>${Array.from({ length: CARD }, (_, i) => { const k = UNLOCK.indexOf(i + 1); return `<u class="${i < had ? 'on' : ''}${k > 0 ? ' gift' : ''}"${k > 0 ? ` style="--c:${F[k].dot}"` : ''}></u>`; }).join('')}</i>`;
+  const say = box.querySelector('span'), dots = box.querySelectorAll('u'), id = showStamps.id = (showStamps.id || 0) + 1, t0 = ranked ? 1500 : 500, live = () => showStamps.id === id && mode === 'over'; say.textContent = got ? `+${got} 點` : n >= CARD ? '集滿了！' : ''; box.classList.remove('glow');
+  for (let i = 0; i < got; i++) setTimeout(() => { if (!live()) return; const d = dots[had + i]; d.classList.add('on'); pop(d, 2.4, 260); sound.play('stamp'); }, t0 + i * 230);
+  setTimeout(() => {
+    if (!live()) return; if (now === was) { if (next) say.textContent = `再 ${next - n} 點解鎖${F[now].name}`; return; }
+    say.innerHTML = `解鎖${F[now - 1].name}口味！<button>換上</button>`; say.querySelector('button').onclick = e => { wear[hero] = now - 1; remember({ wear }); sound.play('pickHero'); e.target.replaceWith('已換上'); }; box.classList.add('glow'); sound.play('unlock');
+  }, t0 + got * 230 + 420);
+}
+
 // ---- 點菜單 ----
 const mark = (box, id, attr = 'aria-checked') => { for (const b of $(box).children) { const on = b.dataset.id === id; b.setAttribute(attr, on); b.tabIndex = on ? 0 : -1; } };
 const pct = (v, a, b) => Math.round(28 + (v - a) / (b - a) * 72);
 function showHero(id, quiet) {
-  hero = id; const h = HEROES[id]; stage.pick = HERO_IDS.indexOf(id); mark('heroes', id); if (!quiet) { remember({ hero }); sound.unlock(); sound.play('pickHero'); const a = stage.menu.actors[stage.pick]; a.squash = .3; a.kick = 1; }
+  hero = id; look = wearOf(id); const h = HEROES[id]; stage.pick = HERO_IDS.indexOf(id); stage.menu.wear(stage.pick, look); mark('heroes', id); if (!quiet) { remember({ hero }); sound.unlock(); sound.play('pickHero'); const a = stage.menu.actors[stage.pick]; a.squash = .3; a.kick = 1; }
   $('hName').textContent = h.name; $('hFood').textContent = `${h.food}・${h.role}`;
   $('stats').innerHTML = [['血量', pct(h.hp, 3300, 5500)], ['速度', pct(h.speed, 2.75, 3.2)], ['射程', pct(h.range, 2.7, 9.4)]].map(([n, p]) => `<div><span>${n}</span><i><s style="width:${p}%"></s></i></div>`).join('');
-  $('atk').innerHTML = `<b>${h.atk.name}</b>${h.atk.text}`; $('sup').innerHTML = `<b>${h.sup.name}</b>${h.sup.text}`; if (rank.next) showRank();
+  $('atk').innerHTML = `<b>${h.atk.name}</b>${h.atk.text}`; $('sup').innerHTML = `<b>${h.sup.name}</b>${h.sup.text}`; showTaste(); if (tab === 'rank' && rank.next) showRank();
 }
+// 口味色票：還沒解鎖的也可以先點來看
+function showTaste() {
+  const n = stampsOf(hero), open = openFlavors(n), F = FLAVORS[hero], f = F[look]; $('taste').querySelector('div').innerHTML = F.map((x, i) => `<button role="radio" aria-checked="${i === look}" aria-label="${x.name}${i < open ? '' : '，還沒解鎖'}" data-id="${i}" class="${i < open ? '' : 'shut-in'}"><i style="background:${x.dot}">${i < open ? '' : '<svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="4.5" y="11" width="15" height="10" rx="2.5"/></svg>'}</i></button>`).join('');
+  $('taste').querySelector('p').innerHTML = `<b>${f.name}</b><small>${look < open ? n >= CARD ? '集滿了' : `集點 ${n}／${CARD}` : `再 ${UNLOCK[look] - n} 點解鎖`}</small>`;
+}
+function pickTaste(i) {
+  look = i; const at = HERO_IDS.indexOf(hero), open = i < openFlavors(stampsOf(hero)); if (open) { wear[hero] = i; remember({ wear }); $('heroes').children[at].querySelector('img').src = Faces.get(hero, 0, i); if (tab === 'rank') showRank(); }
+  sound.unlock(); sound.play(open ? 'pickHero' : 'empty'); stage.menu.wear(at, i); stage.menu.actors[at].squash = .3; showTaste(); $('taste').querySelectorAll('button')[i].focus({ preventScroll: true });
+}
+const warmFaces = () => (window.requestIdleCallback || (f => setTimeout(f, 700)))(() => { if (mode === 'menu') Faces.need(HERO_IDS.map(h => [h, 1, 0])); });      // 閒著的時候先把敵方的大頭照拍好
 function showLevel(l, quiet) { level = l; mark('levels', l); if (!quiet) { remember({ level }); sound.unlock(); sound.play('ui'); } }
 const DICE = '<svg class="dice" viewBox="0 0 48 48"><rect x="6" y="6" width="36" height="36" rx="8" fill="#fff6e0" stroke="#1c2230" stroke-width="3"/><g fill="#d9362b"><circle cx="15.5" cy="15.5" r="3.6"/><circle cx="32.5" cy="15.5" r="3.6"/><circle cx="24" cy="24" r="3.6"/><circle cx="15.5" cy="32.5" r="3.6"/><circle cx="32.5" cy="32.5" r="3.6"/></g></svg>';
 // 自由對戰現在選的場地
@@ -2946,25 +3204,36 @@ function showMaps(m) {
 const openPlace = () => { sound.unlock(); sound.play('ui'); showMaps(game); $('placeBox').hidden = false; $('modes').querySelector('[aria-selected=true]').focus({ preventScroll: true }); };
 const shut = () => { const open = ['howBox', 'placeBox'].find(id => !$(id).hidden); if (!open) return false; $(open).hidden = true; sound.unlock(); sound.play('ui'); $(open === 'howBox' ? 'how' : 'place').focus({ preventScroll: true }); return true; };
 
-$('heroes').innerHTML = HERO_IDS.map(id => `<button role="radio" data-id="${id}"><img src="${FACES[id][0]}" alt="" draggable="false"><span>${HEROES[id].name}</span></button>`).join('');
+Faces.need(HERO_IDS.map(id => [id, 0, wearOf(id)]));
+$('heroes').innerHTML = HERO_IDS.map(id => `<button role="radio" data-id="${id}"><img src="${Faces.get(id, 0, wearOf(id))}" alt="" draggable="false"><span>${HEROES[id].name}</span></button>`).join('');
 const pickIn = (box, fn) => {       // 一排選項：點選，或用方向鍵換
   $(box).onclick = e => { const b = e.target.closest('button'); if (b) fn(b.dataset.id); };
   $(box).onkeydown = e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const k = [...$(box).children], n = k[(k.indexOf(document.activeElement) + d + k.length) % k.length]; n.focus(); n.click(); };
 };
 pickIn('heroes', id => showHero(id)); pickIn('levels', id => showLevel(id)); pickIn('tabs', id => showTab(id)); pickIn('modes', id => { sound.play('ui'); showMaps(id); });
 $('maps').onclick = e => { const b = e.target.closest('button'); if (!b) return; game = showMaps.mode; spot = b.dataset.id; memo.maps = { ...memo.maps, [game]: spot }; remember({ mode: game }); showTab('free', true); shut(); };
+$('taste').onclick = e => { const b = e.target.closest('button'); if (b) pickTaste(+b.dataset.id); }; $('try').onclick = tryOut; $('fight').onclick = launch; $('line').onclick = e => { const b = e.target.closest('button'); if (b) swap(b.dataset.id); };
 $('place').onclick = openPlace; $('go').onclick = launch; $('again').onclick = launch; $('home').onclick = goMenu; $('pause').onclick = () => setPause(true); $('resume').onclick = () => { sound.play('ui'); setPause(false); }; $('quit').onclick = quit; $('redo').onclick = launch;
 $('how').onclick = () => { $('howBox').hidden = false; $('howOk').focus({ preventScroll: true }); }; $('howOk').onclick = shut; document.querySelectorAll('[data-shut]').forEach(b => { b.onclick = shut; }); for (const id of ['howBox', 'placeBox']) $(id).addEventListener('click', e => { if (e.target === $(id)) shut(); });
 const toggles = () => { for (const b of document.querySelectorAll('[data-toggle]')) { const on = { sfx: sound.sfxOn, music: sound.musicOn, shake: stage.shakeOn }[b.dataset.toggle]; b.setAttribute('aria-pressed', on); } };
 document.addEventListener('click', e => { const b = e.target.closest('[data-toggle]'); if (!b) return; const k = b.dataset.toggle; sound.unlock(); if (k === 'sfx') sound.setSfx(!sound.sfxOn); else if (k === 'music') sound.setMusic(!sound.musicOn); else stage.shakeOn = !stage.shakeOn; remember({ sfx: sound.sfxOn, music: sound.musicOn, shake: stage.shakeOn }); toggles(); sound.play('ui'); });
 stage.shakeOn = memo.shake ?? !calm; toggles();
 addEventListener('keydown', e => { if ((e.code === 'KeyP' || e.code === 'Escape') && !shut()) setPause(!paused); });
+for (const k of ['pointerup', 'keydown']) addEventListener(k, () => sound.unlock());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { setPause(true); sound.ctx?.suspend?.(); } else { last = performance.now(); sound.ctx?.resume?.(); } });
+
+// 放在自己的網站上時：存一份在裝置裡，沒網路也能玩；還沒加到主畫面就在說明裡提醒可以加
+if (location.protocol === 'https:' && !/claude/.test(location.hostname)) {
+  navigator.serviceWorker?.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => r.active?.postMessage(performance.getEntriesByType('resource').map(e => e.name))).catch(() => {});
+  $('pin').hidden = !touchUI || navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+}
 
 // 依畫面大小決定選單時角色要站在哪裡
 function layout() {
-  const w = innerWidth, h = innerHeight; stage.resize(w, h); if ($('menu').hidden) return; const b = $('board').getBoundingClientRect(); $('tabs').style.left = w < h ? '' : b.right + 12 + 'px'; const s = (w < h ? $('tabs') : $('slip')).getBoundingClientRect(), s2 = $('slip').getBoundingClientRect();
-  stage.box = w < h ? { x: w / 2, y: (b.bottom + s.top) / 2, w, h: Math.max(90, s.top - b.bottom) } : { x: s2.left / 2, y: (b.bottom + h) / 2, w: s2.left, h: h - b.bottom };
+  const w = innerWidth, h = innerHeight; const roomy = Math.min(w, h) >= 600; stage.resize(w, h); stage.tagK = roomy ? ' scale(1.32)' : ''; document.body.classList.toggle('big', roomy); hud.edge = Math.max(0, (parseFloat(getComputedStyle($('pause')).right) || 10) - 14); if ($('menu').hidden) return; const b = $('board').getBoundingClientRect(); $('tabs').style.left = w < h ? '' : b.right + 12 + 'px'; const s = (w < h ? $('tabs') : $('slip')).getBoundingClientRect(), s2 = $('slip').getBoundingClientRect();
+  const t = $('taste'), th = t.offsetHeight, tall = w < h, beside = b.left - t.offsetWidth >= 10, top = beside ? b.top : b.bottom + 6;       // 口味放在角色左邊；招牌旁邊塞得下就往上靠
+  t.style.left = (tall ? 8 - (beside && b.left < 95 ? 2 : 0) : Math.max(14, parseFloat(getComputedStyle($('board')).marginLeft))) + 'px'; t.style.top = (tall ? Math.max(top, Math.min((b.bottom + s.top - th) / 2, s.top - th - 6)) : h - th - 18) + 'px';
+  stage.box = w < h ? { x: w / 2, y: (b.bottom + s.top) / 2, w, h: Math.max(90, s.top - b.bottom) } : { x: ((h < 500 ? t.getBoundingClientRect().right * .55 : 0) + s2.left) / 2, y: (b.bottom + h) / 2, w: s2.left, h: h - b.bottom };
 }
 new ResizeObserver(layout).observe($('app'));
 
@@ -2974,8 +3243,8 @@ function tick(now) {
   if (!covered) stage.watch(ms);
   if (mode === 'intro' && !covered) {
     const was = Math.ceil(intro / .7); intro -= dt; const n = Math.ceil(intro / .7);
-    if (n !== was || !$('big').textContent) { if (n > 0 && n < 4) { big(n); sound.play('count'); } }
-    if (intro <= 0) { mode = 'play'; input.on = true; big(sim.ball ? '開踢！' : sim.spots ? '占攤！' : sim.safe ? '開吃！' : '開搶！'); sound.play(sim.ball ? 'whistle' : 'go'); }
+    if (!drill && (n !== was || !$('big').textContent)) { if (n > 0 && n < 4) { big(n); sound.play('count'); } }
+    if (intro <= 0) { mode = 'play'; input.on = true; if (!drill) big(sim.ball ? '開踢！' : sim.spots ? '占攤！' : sim.safe ? '開吃！' : '開搶！'); if (!drill) sound.play(sim.ball ? 'whistle' : 'go'); }
   }
   let k = 1;
   if (mode === 'play' || mode === 'ending') {
@@ -2984,7 +3253,7 @@ function tick(now) {
     acc = Math.min(acc + q, .2); while (acc >= STEP) { sim.step(STEP, input); acc -= STEP; }
     k = acc / STEP; const ev = sim.events.splice(0); stage.handle(ev, sound, hud);
     const over = ev.find(e => e.t === 'over'); if (over) finish(over);
-    hud.score(); hud.clock(); hud.superBar(); hud.kickIcon(); if (sim.safe) hud.mini(); if (mode === 'play') hud.arrow(); if (!me.alive) $('dead').querySelector('b').textContent = Math.max(1, Math.ceil(me.respawn));
+    if (drill) coach.tick(ev); else { hud.score(); hud.clock(); } hud.danger(dt); hud.superBar(); hud.kickIcon(); if (sim.safe) hud.mini(); if (mode === 'play') hud.arrow(); if (!me.alive) $('dead').querySelector('b').textContent = Math.max(1, Math.ceil(me.respawn));
     if (mode === 'play') { const t = $('tips'); if (t.className && ((input.used.L && input.used.R) || sim.time > 14)) t.className = ''; }
     if (mode === 'ending' && (ending -= dt) <= 0) showResult();
   }
@@ -2992,9 +3261,14 @@ function tick(now) {
 }
 
 if (rank.live) { const r = applyRank(rank, { quit: true }); rankNote = r.d ? `上一場中途離開，扣 ${-r.d} 分` : '上一場中途離開，算輸一場'; } if (!nextOk(rank.next)) rollNext(rank); remember({ rank });      // 打到一半關掉網頁，算輸一場
-showHero(hero, true); showLevel(level, true); showTab(tab, true); layout(); stage.menu.x = stage.menu.at(stage.pick);
-document.fonts?.load(`60px ${FONT_SIGN.split(',')[0]}`, SIGNS.map(s => s[0]).join('') + '貢丸湯攤').then(() => { stage.world.refreshSigns(); layout(); }).catch(() => {});
+greet(); showHero(hero, true); showLevel(level, true); showTab(tab, true); layout(); stage.menu.x = stage.menu.at(stage.pick);
+// 招牌是畫在圖上的，字型到了要重畫一次。單獨打開 index.html、旁邊沒有 fonts 資料夾時，改用 Google Fonts 的同一套字
+const signText = SIGNS.map(s => s[0]).join('') + '貢丸湯攤試吃區', repaint = f => document.fonts.load(`60px "${f}"`, signText).then(() => { stage.world.refreshSigns(); layout(); });
+if (document.fonts) repaint('Yeshi Sign').catch(() => {
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;700;900&family=WDXL+Lubrifont+TC&display=swap'; l.onload = () => repaint('WDXL Lubrifont TC').catch(() => {}); document.head.append(l);
+});
 document.fonts?.ready.then(layout);
+sound.startMusic('menu'); warmFaces();
 document.body.classList.add('ready'); $('go').disabled = false; $('go').textContent = '開戰';
 stage.r.setAnimationLoop(() => tick(performance.now()));
 </script>

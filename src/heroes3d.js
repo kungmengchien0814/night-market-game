@@ -120,9 +120,17 @@ const LOOKS = {
   }
 };
 
+// 試吃用的練習凳：疊起來的塑膠凳，貼一張靶
+LOOKS.stool = (k, T) => {
+  const b = k.body; for (const [y, w, c] of [[.27, .86, '#e23b2e'], [.62, .8, '#3f9fd8'], [.95, .74, '#f2b632']]) { b.add(B.box(w * .82, .1, w * .82, .045), c, { y: y + .13 }).add(B.box(w * .7, .05, w * .7, .02, 1), c, { y: y - .1, flat: true }); for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.add(B.tube(.05, .065, .32, 8), c, { x: sx * w * .33, z: sz * w * .33, y: y - .05, rz: sx * .1, rx: -sz * .1 }); }
+  b.add(B.tube(.34, .34, .07, 22), '#fff6e2', { y: .72, z: .42, rx: Math.PI / 2 }).add(B.tube(.25, .25, .02, 20), '#e23b2e', { y: .72, z: .462, rx: Math.PI / 2, flat: true }).add(B.tube(.16, .16, .02, 18), '#fff6e2', { y: .72, z: .474, rx: Math.PI / 2, flat: true }).add(B.tube(.08, .08, .02, 14), '#e23b2e', { y: .72, z: .486, rx: Math.PI / 2, flat: true });
+  b.add(B.box(.5, .16, .5, .06), T, { y: 1.18 }); k.eyeAt = [0, 1.02, .34]; for (const s of [-1, 1]) k.eyes.add(B.ball(.05, 8, 6), '#20140f', { x: s * .13, sy: 1.3, sz: .5, flat: true });
+  k.hand('#000000', .001); k.foot('#000000', .001);
+};
+
 class HeroModel {
-  constructor(id, team) {
-    const G = (HeroModel.cache ||= {})[id + team] ||= HeroModel.make(id, TEAM_COLOR[team]);      // 同樣的角色只捏一次
+  constructor(id, team, flavor = 0) {
+    const G = (HeroModel.cache ||= {})[[id, team, flavor]] ||= HeroModel.make(id, TEAM_COLOR[team], FLAVORS[id]?.[flavor]?.to);      // 同樣的角色只捏一次
     this.mat = toonMat();
     const part = (g, ink = INK_MAT) => { const m = new THREE.Mesh(g, this.mat); m.castShadow = true; if (ink) m.add(new THREE.Mesh(g, ink)); return m; };
     this.root = new THREE.Group(); this.spin = new THREE.Group(); this.tilt = new THREE.Group();
@@ -134,8 +142,10 @@ class HeroModel {
     this.walk = 0; this.kick = 0; this.squash = 0; this.blink = 2 + Math.random() * 3; this.flash = 0; this.lean = 0; this.punch = [0, 0]; this.cheer = 0;
     this.pose(0, 0);
   }
-  static make(id, color) {
-    const kit = { body: new Kit(), left: new Kit(), right: new Kit(), eyes: new Kit(), shoe: new Kit(),
+  // 口味多了，捏好的模型會越存越多：超過 36 個時，把現在沒用到的丟掉
+  static trim(used) { const C = HeroModel.cache || {}; if (Object.keys(C).length > 36) for (const k in C) if (!used.has(k)) { for (const n of ['body', 'left', 'right', 'eyes', 'shoe']) C[k][n].dispose(); delete C[k]; } }
+  static make(id, color, swap) {
+    const kit = { body: new Kit(swap), left: new Kit(swap), right: new Kit(swap), eyes: new Kit(swap), shoe: new Kit(swap),
       hand(c, r) { for (const h of [this.left, this.right]) h.add(B.ball(r, 12, 9), c); },
       foot(c, s = 1) { this.shoe.add(B.ball(.14 * s, 12, 8), c, { sy: .72, sz: 1.35, y: .1, z: .03 }); } };
     LOOKS[id](kit, color);

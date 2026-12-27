@@ -1,6 +1,6 @@
 
 // ============================================================
-// 16. 排位賽：段位、加減分、電腦強度、下一場抽什麼
+// 17. 排位賽：段位、加減分、電腦強度、下一場抽什麼
 // ============================================================
 // 每個段位有三顆星，每顆星 100 分；1500 分以上是夜市傳說。loss 是輸一場扣幾分。
 const TIERS = [
@@ -51,10 +51,12 @@ function rollNext(rank, rnd = Math.random) {
   rank.bag = (rank.bag || []).filter(m => MODES[m]); if (!rank.bag.length) { rank.bag = mix(MODE_IDS); if (rank.bag[0] === rank.lastMode) rank.bag.push(rank.bag.shift()); }
   const mode = rank.bag.shift(), maps = MAPS[mode].filter(m => m.id !== (rank.seen || {})[mode]), map = maps[rnd() * maps.length | 0].id, all = mix(HERO_IDS);
   rank.lastMode = mode; (rank.seen ||= {})[mode] = map;
-  return rank.next = { mode, map, pals: all.slice(0, 3), foes: mix(HERO_IDS).slice(0, 3) };        // 隊友多抽一個，免得跟玩家撞角色
+  return rank.next = { mode, map, pals: all.slice(0, 3), foes: mix(HERO_IDS).slice(0, 3), tastes: rollTastes(rnd) };        // 隊友多抽一個，免得跟玩家撞角色
 }
+const rollTastes = (rnd = Math.random) => Array.from({ length: 8 }, () => rnd() < .45 ? 0 : 1 + (rnd() * 3 | 0));      // 電腦角色隨機換口味，場上比較熱鬧
 // 依照抽到的內容和玩家選的角色排出名單
-function lineup(hero, next) {
-  if (next.mode === 'solo') return [hero, ...HERO_IDS.filter(h => h !== hero)].map((h, i) => ({ hero: h, team: i, human: !i }));
-  return [{ hero, team: 0, human: true }, ...next.pals.filter(h => h !== hero).slice(0, 2).map(h => ({ hero: h, team: 0 })), ...next.foes.map(h => ({ hero: h, team: 1 }))];
+function lineup(hero, next, flavor = 0) {
+  const dress = L => L.map((r, i) => ({ ...r, flavor: i ? next.tastes?.[i] || 0 : flavor }));
+  if (next.mode === 'solo') return dress([hero, ...HERO_IDS.filter(h => h !== hero)].map((h, i) => ({ hero: h, team: i, human: !i })));
+  return dress([{ hero, team: 0, human: true }, ...next.pals.filter(h => h !== hero).slice(0, 2).map(h => ({ hero: h, team: 0 })), ...next.foes.map(h => ({ hero: h, team: 1 }))]);
 }

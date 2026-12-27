@@ -1,6 +1,6 @@
 
 // ============================================================
-// 10. 夜市場景：籃子、餐車、蒸氣、四周的攤位
+// 11. 夜市場景：籃子、餐車、蒸氣、四周的攤位
 // ============================================================
 const SIGNS = [
   ['珍珠奶茶', '#fff3d6', '#8a4b2a'], ['糖葫蘆', '#fff3d6', '#d9362b'], ['臭豆腐', '#d9362b', '#ffe066'], ['大腸包小腸', '#ffd23f', '#b3261e'],
@@ -122,7 +122,7 @@ const curb = (k, x, z, w, d, i) => k.add(new THREE.BoxGeometry(w, .24, d), i % 2
 
 class World {
   constructor(scene) {
-    this.scene = scene; this.t = 0; this.rings = {}; this.wall = {}; this.steam = []; this.spots = [];
+    this.scene = scene; this.t = 0; this.rings = {}; this.wall = {}; this.steam = []; this.spots = []; this.letters = [];
     const out = new THREE.Mesh(new THREE.PlaneGeometry(90, 100), new THREE.MeshLambertMaterial({ color: '#234a50' })); out.rotation.x = -Math.PI / 2; out.position.y = -.02; scene.add(out);
     this.floor = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshLambertMaterial()); this.floor.rotation.x = -Math.PI / 2; this.floor.receiveShadow = true; scene.add(this.floor);
     scene.add(new THREE.HemisphereLight('#e2f4ff', '#c49a86', 1.75));
@@ -138,7 +138,9 @@ class World {
     const key = W + 'x' + H; for (const k in this.rings) this.rings[k].visible = false; (this.rings[key] ||= this.buildRing()).visible = true;
     this.buildWalls(grid); this.machine.visible = map.mode === 'token'; this.machine.scale.setScalar(1);
     if (map.mode === 'ball' && !this.goals) this.buildGoals(); if (this.goals) this.goals.visible = map.mode === 'ball'; if (this.midTable) this.midTable.visible = map.mode !== 'ball' && W < 20;
-    for (const s of this.spots) this.scene.remove(s.disc, s.ring); this.spots = (map.spots || []).map(([x, y, r]) => { const mk = (g, o) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#fff0b0', transparent: true, opacity: o, depthWrite: false })); m.position.set(wx(x), .035, wz(y)); m.scale.set(r, 1, r); m.renderOrder = 1; this.scene.add(m); return m; }; return { disc: mk(World.dg ||= new THREE.CircleGeometry(1, 44).rotateX(-Math.PI / 2), .12), ring: mk(World.rg ||= new THREE.RingGeometry(.93, 1.02, 56).rotateX(-Math.PI / 2), .9) }; });
+    for (const m of this.letters) { this.scene.remove(m); m.tex.dispose(); m.geometry.dispose(); m.material.dispose(); }
+    this.letters = map.mode === 'drill' ? [this.letter('試吃區', W / 2, 24.9, 1.55, '#fff3d6', .55)] : (map.spots || []).map(([x, y, r]) => this.letter('攤', x, y + .05, r * 1.15, '#2a2f3d', .72));
+    for (const s of this.spots) { this.scene.remove(s.disc, s.ring); s.disc.material.dispose(); s.ring.material.dispose(); } this.spots = (map.spots || []).map(([x, y, r]) => { const mk = (g, o) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#fff0b0', transparent: true, opacity: o, depthWrite: false })); m.position.set(wx(x), .035, wz(y)); m.scale.set(r, 1, r); m.renderOrder = 1; this.scene.add(m); return m; }; return { disc: mk(World.dg ||= new THREE.CircleGeometry(1, 44).rotateX(-Math.PI / 2), .12), ring: mk(World.rg ||= new THREE.RingGeometry(.93, 1.02, 56).rotateX(-Math.PI / 2), .9) }; });
     for (const m of this.smoke) m.visible = false;
   }
   buildRing() {        // 分成一段一段，鏡頭沒照到的就不用畫
@@ -157,7 +159,13 @@ class World {
     this.goals = new THREE.Group(); this.scene.add(this.goals);
     for (const far of [true, false]) { const p = potKit(far).mesh(toonMat()), n = noren(TEAM_COLOR[far ? 1 : 0]); p.position.z = far ? -H / 2 : H / 2; p.castShadow = false; this.goals.add(p, n); if (far) n.position.set(0, 1.62, -H / 2 - 1.3); else { n.position.set(0, .5, H / 2 + 1.75); n.scale.setScalar(.72); n.rotation.x = -.8; } }
   }
-  refreshSigns() { Signs.draw(); for (const m of this.goals?.children || []) m.tex?.paint(); }
+  // 寫在地上的大字：另外用一張清楚的圖貼上去，放大也不會糊
+  letter(txt, x, y, size, color, opacity) {
+    const c = document.createElement('canvas'), L = [...txt], S = 256, cell = L.length > 1 ? S * .78 : S, t = new THREE.CanvasTexture(c); c.width = cell * L.length; c.height = S; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    t.paint = () => { const g = c.getContext('2d'); g.clearRect(0, 0, c.width, S); g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${S * .92}px ${FONT_SIGN}`; L.forEach((w, i) => g.fillText(w, (i + .5) * cell, S * .52)); t.needsUpdate = true; }; t.paint();
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(size * c.width / S, size).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: t, transparent: true, opacity, depthWrite: false })); m.position.set(wx(x), .012, wz(y)); m.receiveShadow = true; m.tex = t; this.scene.add(m); return m;
+  }
+  refreshSigns() { Signs.draw(); for (const m of [...this.goals?.children || [], ...this.letters]) m.tex?.paint(); }
 
   buildWalls(grid) {
     for (const w of Object.values(this.wall)) { this.scene.remove(w.a); w.o.dispose(); w.a.dispose(); }

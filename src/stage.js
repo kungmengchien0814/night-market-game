@@ -1,11 +1,12 @@
 
 // ============================================================
-// 14. 舞台：攝影機、角色顯示、把遊戲事件變成畫面和聲音
+// 15. 舞台：攝影機、角色顯示、把遊戲事件變成畫面和聲音
 // ============================================================
 const $ = id => document.getElementById(id);
 const BIT_COLOR = { pearl: ['#3b2119', '#dca877'], bigpearl: ['#3b2119', '#6d4634', '#dca877'], skewer: ['#e0302b', '#ff7a5a'], lance: ['#e0302b', '#ff7a5a', '#ffd08a'], fist: ['#fbf6ea', '#e9dcf0'], dash: ['#b63f2b', '#f1dfc2'], tofu: ['#c78336', '#f3dca6'], pot: ['#7a4a2e', '#b7cc4a'], ice: ['#e2f6ff', '#ffb21c'], gas: ['#b7cc4a'], bounce: ['#f0a030', '#ffd07a'], slam: ['#f0a030', '#a57fd8'], kernel: ['#ffd84d', '#ffe682'], cob: ['#ffd84d', '#fff8e4', '#6bb552'], pop: ['#fff8e4', '#fff0c4'], fluff: ['#ffb9d6', '#a9e0ff', '#d9c6ff'], smoke: ['#6d5f6c'] };
 const tint = team => TEAM_COLOR[team ? 1 : 0];          // 自己這隊是藍色，其他人都是紅色
-const HERO_COLOR = { boba: ['#dca877', '#3b2119', '#fffaf0'], tang: ['#e0302b', '#ff6a4d', '#4fae4b'], tofu: ['#c78336', '#f3dca6', '#dfe6a0'], sausage: ['#f1dfc2', '#b63f2b', '#57b04d'], mango: ['#eefaff', '#ffb21c', '#ffd45a'], qball: ['#f0a030', '#ffd07a', '#a57fd8'], corn: ['#ffd84d', '#5aa84a', '#fff3b8'], cotton: ['#ffb9d6', '#a9e0ff', '#ffffff'] };
+const HERO_COLOR = { boba: ['#dca877', '#3b2119', '#fffaf0'], tang: ['#e0302b', '#ff6a4d', '#4fae4b'], tofu: ['#c78336', '#f3dca6', '#dfe6a0'], sausage: ['#f1dfc2', '#b63f2b', '#57b04d'], mango: ['#eefaff', '#ffb21c', '#ffd45a'], qball: ['#f0a030', '#ffd07a', '#a57fd8'], corn: ['#ffd84d', '#5aa84a', '#fff3b8'], cotton: ['#ffb9d6', '#a9e0ff', '#ffffff'], stool: ['#e23b2e', '#3f9fd8', '#f2b632'] };
+const bitsOf = u => { const f = FLAVORS[u.hero]?.[u.flavor]; return f?.to ? [f.dot, ...Object.values(f.to).slice(0, 2)] : HERO_COLOR[u.hero]; };
 
 class Stage {
   constructor(canvas) {
@@ -13,34 +14,43 @@ class Stage {
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     this.scene = new THREE.Scene(); this.scene.background = new THREE.Color('#173a40'); this.cam = new THREE.PerspectiveCamera(25, 1, 1, 260); Signs.init();
     this.menu = new MenuSet(); this.world = new World(this.scene); this.fx = new Fx(this.scene); this.guide = new AimGuide(this.scene); this.ballView = new BallView(this);
-    this.views = []; this.sim = null; this.me = null; this.trauma = 0; this.shakeOn = true; this.shakeT = 0; this.zoom = 1;
-    this.focus = new THREE.Vector3(); this.pick = 0; this.lead = { x: 0, z: 0 }; this.level = 0; this.slowFrames = 0; this.frames = 0;
+    this.views = []; this.sim = null; this.me = null; this.trauma = 0; this.shakeOn = true; this.shakeT = 0; this.zoom = 1; this.tagK = '';
+    this.focus = new THREE.Vector3(); this.pick = 0; this.lead = { x: 0, z: 0 }; this.level = 0; this.pace = { n: 0, sum: 0, skip: 60, trial: null, locked: false };
+    const ring = this.marker = new THREE.Mesh(new THREE.RingGeometry(.84, 1, 44).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: .95, depthWrite: false })); ring.renderOrder = 2; ring.visible = false; this.scene.add(ring);
   }
 
-  thumbs() {   // 用 3D 模型拍大頭照，給選單和結算畫面用
-    const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(25, 1, .1, 50), out = {}, r = this.r;
-    s.add(new THREE.HemisphereLight('#ffffff', '#d8a890', 2)); const d = new THREE.DirectionalLight('#fff4dd', 2); d.position.set(-3, 6, 5); s.add(d);
-    r.setPixelRatio(1); r.setSize(132, 132, false); r.setClearColor(0, 0);
-    HERO_IDS.forEach(id => { out[id] = []; for (const team of [0, 1]) { const m = new HeroModel(id, team); m.spin.rotation.y = -.3; s.add(m.root); const [y, z] = { tang: [1.02, 5.3], boba: [.98, 5.3], tofu: [.72, 4.3], sausage: [.76, 4.3], mango: [.86, 4.5], qball: [.82, 4.6], corn: [.82, 4.7], cotton: [.98, 5.1] }[id]; c.position.set(0, y + z * .25, z); c.lookAt(0, y, 0); r.render(s, c); out[id].push(r.domElement.toDataURL('image/png')); s.remove(m.root); } });
-    return out;
+  // 用 3D 模型拍大頭照，給選單和結帳單用。list 是 [角色, 隊伍, 口味]
+  thumbs(list) {
+    const r = this.r, booth = this.booth ||= (() => { const s = new THREE.Scene(), d = new THREE.DirectionalLight('#fff4dd', 2); d.position.set(-3, 6, 5); s.add(new THREE.HemisphereLight('#ffffff', '#d8a890', 2), d); return s; })(), c = new THREE.PerspectiveCamera(25, 1, .1, 50);
+    const S = 132, n = list.length, models = []; r.setPixelRatio(1); r.setSize(S * n, S, false); r.setClearColor(0, 0); r.setScissorTest(true);       // 全部拍在同一張長條上，再一次剪開，比一張一張拍快
+    list.forEach(([id, team, flavor], i) => {
+      const m = new HeroModel(id, team, flavor), [y, z] = { tang: [1.02, 5.3], boba: [.98, 5.3], tofu: [.72, 4.3], sausage: [.76, 4.3], mango: [.86, 4.5], qball: [.82, 4.6], corn: [.82, 4.7], cotton: [.98, 5.1] }[id];
+      m.spin.rotation.y = -.3; booth.add(m.root); c.position.set(0, y + z * .25, z); c.lookAt(0, y, 0); r.setViewport(i * S, 0, S, S); r.setScissor(i * S, 0, S, S); r.render(booth, c); booth.remove(m.root); models.push(m);
+    });
+    const strip = document.createElement('canvas'), one = document.createElement('canvas'), g = strip.getContext('2d', { willReadFrequently: true }), g1 = one.getContext('2d', { willReadFrequently: true }); strip.width = S * n; strip.height = one.width = one.height = S; g.drawImage(r.domElement, 0, 0);
+    const out = list.map((_, i) => { g1.clearRect(0, 0, S, S); g1.drawImage(strip, i * S, 0, S, S, 0, 0, S, S); return one.toDataURL('image/png'); }); for (const m of models) m.mat.dispose(); r.setScissorTest(false);
+    if (this.w) this.resize(this.w, this.h); return out;
   }
 
   resize(w, h) {
     this.w = w; this.h = h; const cap = [2, 1.6, 1.3, 1][this.level];
     this.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap)); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
   }
-  // 畫面太慢就自動降低解析度
+  // 畫面太慢就降低解析度。降了卻沒變快（例如低電量模式把畫面鎖在 30 格），就調回清楚的，之後不再動
   watch(ms) {
-    if (document.hidden) return;
-    this.frames++; if (ms > 24) this.slowFrames++;
-    if (this.frames >= 90) { if (this.slowFrames > 45 && this.level < 3) { this.level++; this.resize(this.w, this.h); } this.frames = this.slowFrames = 0; }
+    const p = this.pace; if (document.hidden || ms > 250 || p.locked) return; if (p.skip > 0) { p.skip--; return; }
+    p.sum += ms; if (++p.n < 70) return; const avg = p.sum / p.n; p.sum = p.n = 0; const go = l => { this.level = l; this.resize(this.w, this.h); p.skip = 12; };
+    if (p.trial) { if (avg < p.trial.was * .82) p.trial = null; else if (this.level < 3) go(3); else { go(p.trial.from); p.trial = null; p.locked = true; } }
+    else if (avg > 22) { if (this.level >= 3) p.locked = true; else { p.trial = { from: this.level, was: avg }; go(Math.max(2, this.level + 1)); } }
   }
+  // 地上的黃圈：告訴玩家走到哪裡
+  mark(spot) { this.marker.visible = !!spot; if (spot) this.marker.position.set(wx(spot[0]), .04, wz(spot[1])), this.marker.userData.r = spot[2]; }
 
   start(sim, me) {
-    this.clear(); this.sim = sim; this.me = me; this.world.load(sim.map, sim.grid);
-    this.views = sim.units.map(u => new HeroView(this, u, u === me)); this.focus.set(wx(me.x), 0, wz(me.y)); this.zoom = 1.5;
+    this.clear(); this.pace.skip = 60; this.pace.sum = this.pace.n = 0; this.combo = { n: 0, t: -9 }; this.sim = sim; this.me = me; this.world.load(sim.map, sim.grid);
+    HeroModel.trim(new Set([...this.menu.actors.map((m, i) => [HERO_IDS[i], 0, m.flavor || 0]), ...sim.units.map(u => [u.hero, u.team ? 1 : 0, u.flavor || 0])].map(String))); this.views = sim.units.map(u => new HeroView(this, u, u === me)); this.focus.set(wx(me.x), 0, wz(me.y)); this.zoom = 1.5;
   }
-  clear() { this.ballView.hide(); for (const v of this.views) v.remove(); this.views = []; this.fx.clear(); this.guide.hide(); this.sim = this.me = null; }
+  clear() { this.ballView.hide(); this.mark(null); for (const v of this.views) v.remove(); this.views = []; this.fx.clear(); this.guide.hide(); this.sim = this.me = null; }
 
   screen(x, y, z) { _p.set(x, y, z).project(this.cam); return [(_p.x + 1) / 2 * this.w, (1 - _p.y) / 2 * this.h]; }
   // 滑鼠指到地板的哪裡（遊戲座標）
@@ -53,15 +63,15 @@ class Stage {
     const T0 = Math.tan(12.5 * Math.PI / 180), box = this.box || { x: this.w / 2, y: this.h * .3, w: this.w, h: this.h * .5 }, d = Math.max(3.1 * this.h / box.h, 2.1 * this.h / box.w) / (2 * T0); this.menu.update(dt, this.pick);
     this.cam.position.set(this.menu.x, 1.47 + d * .1, d); this.cam.lookAt(this.menu.x, 1.47, 0); this.cam.setViewOffset(this.w, this.h, this.w / 2 - box.x, this.h / 2 - box.y, this.w, this.h); this.cam.updateMatrixWorld(); this.r.render(this.menu.scene, this.cam);
   }
-  // 對戰鏡頭：直向看寬度、橫向看高度
+  // 對戰鏡頭：直向看寬度、橫向看高度；平板螢幕大，拉遠一點看得到更多
   arena(dt, k, aim) {
     const tall = this.w < this.h, P = 54 * Math.PI / 180, T0 = Math.tan(12.5 * Math.PI / 180), asp = this.w / this.h, sim = this.sim, u = this.me, v = this.views[u.id]; if (this.cam.view) this.cam.clearViewOffset();
     this.zoom += (1 - this.zoom) * (1 - Math.exp(-3 * dt));
-    const wantH = Math.min(12.5, Math.max(9.2, 8.8 + (this.h - 360) * .006)) * (sim.ball || sim.safe ? 1.12 : 1), D = Math.max((sim.safe ? 10.6 : 9.9) / (2 * T0 * asp), wantH * Math.sin(P) / (2 * T0)) * this.zoom;
+    const wantH = clamp(9.4 + (this.h - 360) * .0105, 9.7, 13.8) * (sim.ball || sim.safe ? 1.12 : 1), across = (sim.safe ? 10.6 : 9.9) + clamp((this.w - 500) / 320, 0, 1) * 2.1, D = Math.max(across / (2 * T0 * asp), wantH * Math.sin(P) / (2 * T0)) * this.zoom;
     const hw = D * T0 * asp, up = D * T0 / Math.sin(P) * 1.18, down = D * T0 / Math.sin(P) * .86;
     let lx = 0, lz = 0; if (aim) { const q = sim.holds(u) ? Math.min(1, aim.dist / BALL.reach) * 2 : Math.min(1, aim.dist / u.h.range) * Math.min(2.4, u.h.range * .26); lx = Math.cos(aim.ang) * q; lz = Math.sin(aim.ang) * q * .7; }
     const s = 1 - Math.exp(-5 * dt); this.lead.x += (lx - this.lead.x) * s; this.lead.z += (lz - this.lead.z) * s;
-    let tx = v.x + this.lead.x, tz = v.z + this.lead.z - (sim.safe ? tall ? .2 : 0 : tall ? 1.5 : .3) - (sim.holds(u) ? tall ? .7 : 1.3 : 0);      // 直向時角色放低一點，前方看得比較遠
+    let tx = v.x + this.lead.x, tz = v.z + this.lead.z - (sim.safe ? tall ? .2 : 0 : tall ? 1.5 : .8) - (sim.holds(u) ? tall ? .7 : 1.3 : 0);      // 直向時角色放低一點，前方看得比較遠
     const mx = Math.max(0, W / 2 + 1.2 - hw), z0 = -H / 2 - (sim.ball ? 5 : 3.2) + up, z1 = H / 2 + (tall ? 5.2 : 2.4) - down; tx = Math.min(mx, Math.max(-mx, tx)); tz = z0 > z1 ? (z0 + z1) / 2 : Math.min(z1, Math.max(z0, tz));
     const f = 1 - Math.exp(-(u.alive ? 9 : 3) * dt); this.focus.x += (tx - this.focus.x) * f; this.focus.z += (tz - this.focus.z) * f;
     // view 是玩家看得到的範圍（電腦不會從畫面外偷打）；far 連畫面上緣兩角都算進去，決定哪些東西要畫
@@ -71,6 +81,7 @@ class Stage {
     this.trauma = Math.max(0, this.trauma - dt * 1.7); const q = this.trauma * this.trauma; this.shakeT += dt * 30;
     this.cam.position.x += Math.sin(this.shakeT * 1.7) * q * .3; this.cam.position.z += Math.sin(this.shakeT * 2.3) * q * .25; this.cam.rotation.z += Math.sin(this.shakeT * 1.1) * q * .02; this.cam.updateMatrixWorld();
 
+    if (this.marker.visible) this.marker.scale.setScalar((this.marker.userData.r || 1) * (1 + Math.sin(this.fx.t * 5) * .06));
     for (const m of this.world.steam) m.want = 0;
     for (const w of this.views) w.update(dt, k);
     if (sim.ball) this.ballView.update(dt, k, sim); this.world.update(dt, this.focus, far); this.world.sync(sim); this.fx.update(dt, sim, k);
@@ -95,7 +106,7 @@ class Stage {
           if (!v.shown) break;
           if (e.kind === 'smoke' && !mine) break; v.m.flash = 1; v.m.squash = Math.max(v.m.squash, .16); const dx = wx(e.x), dz = wz(e.y);
           this.fx.burst(dx, dz, BIT_COLOR[e.kind] || ['#ffffff'], e.kind === 'gas' ? 2 : 5, { y: .7, v: 2.6 });
-          if (mine) { hud.number(this.screen(dx, 1.7, dz), e.dmg, 'bad'); sound.play('hurt', { v: Math.min(1, .45 + e.dmg / 1600) }); this.shake(Math.min(.45, .12 + e.dmg / 3200)); hud.hurt(); }
+          if (mine) { hud.number(this.screen(dx, 1.7, dz), e.dmg, 'bad'); sound.play('hurt', { v: Math.min(1, .45 + e.dmg / 1600) }); this.shake(Math.min(.45, .12 + e.dmg / 3200)); hud.hurt(); if (e.by >= 0 && e.by !== me.id && e.kind !== 'gas') v.hitFrom(Math.atan2(U[e.by].y - me.y, U[e.by].x - me.x)); }
           else if (e.by === me.id) { hud.number(this.screen(dx, 1.7, dz), e.dmg, 'good'); sound.play('hit', { v: .9, pan: pan(e.x) }); } else snd('hit', e.x, e.y, .5);
           break; }
         case 'block': if (!v.shown) break; v.m.squash = Math.max(v.m.squash, .08); v.puff = 1; if (e.by === me.id || mine) hud.number(this.screen(wx(e.x), 1.8, wz(e.y)), e.out ? '護盾破了' : e.n, 'block'); snd(e.out ? 'smash' : 'block', e.x, e.y, .7); this.fx.burst(wx(e.x), wz(e.y), ['#ffb9d6', '#ffffff'], e.out ? 10 : 3, { y: .8, v: 2.4 }); break;
@@ -109,9 +120,9 @@ class Stage {
         case 'smoke': hud.toast('油煙來了，往中間跑！', 'warn'); sound.play('alarm'); break;
         case 'heal': if (v.shown && (mine || e.n > 150)) { if (mine || u.team === me.team) hud.number(this.screen(wx(e.x), 1.8, wz(e.y)), '+' + e.n, 'heal'); if (mine) sound.play('heal'); } break;
         case 'ko': {
-          const x = wx(e.x), z = wz(e.y); this.fx.burst(x, z, HERO_COLOR[u.hero], 22, { v: 4.4, up: 5.5, s: 1.25, life: .9, y: .8 }); this.fx.ring(x, z, '#fff6dc', .3, 2.2, .5); this.fx.ring(x, z, tint(u.team), .2, 1.4, .35, true, .5);
+          const x = wx(e.x), z = wz(e.y); this.fx.burst(x, z, bitsOf(u), 22, { v: 4.4, up: 5.5, s: 1.25, life: .9, y: .8 }); this.fx.ring(x, z, '#fff6dc', .3, 2.2, .5); this.fx.ring(x, z, tint(u.team), .2, 1.4, .35, true, .5);
           const byMe = e.by === me.id; snd('ko', e.x, e.y, 1); if (mine || byMe) { this.shake(.6); hud.freeze(byMe ? .07 : .12); }
-          if (byMe) { hud.number(this.screen(x, 2.1, z), '擊倒！', 'ko'); sound.play('kill'); } if (mine) hud.dead(e.by >= 0 ? U[e.by] : null); if (this.sim.safe && !mine) hud.left(u, e.by >= 0 ? U[e.by] : null); hud.score(); break; }
+          if (byMe) { hud.number(this.screen(x, 2.1, z), '擊倒！', 'ko'); const c = this.combo; c.n = this.sim.time - c.t < 6 ? c.n + 1 : 1; c.t = this.sim.time; if (c.n > 1 && u.hero !== 'stool') { hud.combo(c.n); sound.play('combo', { p: 1 + Math.min(4, c.n - 2) * .12 }); } else sound.play('kill'); } if (mine) hud.dead(e.by >= 0 ? U[e.by] : null); if (this.sim.safe && !mine) hud.left(u, e.by >= 0 ? U[e.by] : null); hud.score(); break; }
         case 'respawn': v.snap(); this.fx.ring(wx(u.x), wz(u.y), tint(u.team), .2, 1.7, .5); if (mine) { hud.alive(); sound.play('respawn'); } break;
         case 'smash': this.world.breakCrate(e.i); this.fx.burst(wx(e.x), wz(e.y), ['#f6b92b', '#f2803a', '#f4ead2', '#3f8f5a'], 14, { v: 4, up: 4.5, s: 1.3, life: .8 }); snd('smash', e.x, e.y); if (loud(e.x, e.y) > .4) this.shake(.18); break;
         case 'land': this.fx.ring(wx(e.x), wz(e.y), e.kind === 'heal' ? '#fff0a8' : '#fff6dc', .3, e.r * 1.1, .35); if (e.kind !== 'heal') this.fx.burst(wx(e.x), wz(e.y), BIT_COLOR[e.kind], e.kind === 'pot' ? 16 : 9, { v: 3.6, up: 3.8 }); snd(e.kind === 'heal' ? 'heal' : 'land', e.x, e.y, e.kind === 'pot' ? 1 : .75); if (e.kind === 'pot' && loud(e.x, e.y) > .4) this.shake(.3); break;
@@ -138,10 +149,11 @@ class Stage {
 
 class HeroView {
   constructor(st, u, me) {
-    this.st = st; this.u = u; this.me = me; this.m = new HeroModel(u.hero, u.team ? 1 : 0); this.puff = 0; this.m.root.rotation.x = -.17; st.scene.add(this.m.root);
+    this.st = st; this.u = u; this.me = me; this.m = new HeroModel(u.hero, u.team ? 1 : 0, u.flavor); this.puff = 0; this.m.root.rotation.x = -.17; st.scene.add(this.m.root);
     const mk = (g, c, o) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false })); m.renderOrder = 1; st.scene.add(m); return m; };
     this.ring = mk(HeroView.rg ||= new THREE.RingGeometry(.52, .66, 32).rotateX(-Math.PI / 2), tint(u.team), .95); this.base = mk(st.fx.flatGeo, tint(u.team), .28); this.base.scale.set(.54, 1, .54);
     if (me) { if (!HeroView.ag) { const s = new THREE.Shape(); s.moveTo(0, 1.02); s.lineTo(-.17, .75); s.lineTo(.17, .75); HeroView.ag = new THREE.ShapeGeometry(s).rotateX(Math.PI / 2); } this.arrow = mk(HeroView.ag, '#ffffff', .95); this.arrow.material.side = THREE.DoubleSide; }
+    this.wedges = me ? [0, 1, 2].map(() => { const w = mk(HeroView.wg ||= new THREE.RingGeometry(1.02, 1.24, 12, 1, -.42, .84).rotateX(-Math.PI / 2), '#ff3a2a', 0); w.userData.life = 0; return w; }) : []; this.wedge = 0;
     this.glow = mk(HeroView.gg ||= new THREE.RingGeometry(.66, .8, 32).rotateX(-Math.PI / 2), '#ffe14a', 0);
     this.bubble = new THREE.Mesh(HeroView.bg ||= new THREE.SphereGeometry(.95, 18, 12), new THREE.MeshBasicMaterial({ color: '#c9f4ff', transparent: true, opacity: .3, depthWrite: false })); this.bubble.renderOrder = 5; st.scene.add(this.bubble);
     const t = this.tag = document.createElement('div'); t.className = `tag t${u.team ? 1 : 0}${me ? ' me' : ''}${st.sim.safe ? ' solo' : ''}`;
@@ -149,7 +161,9 @@ class HeroView {
     this.el = { tok: t.children[0], name: t.children[1], hp: t.children[2].firstChild, arm: t.children[2].lastChild, am: me ? [...t.children[3].children] : null }; this.el.name.textContent = me ? '' : u.h.name; this.last = {}; this.dustT = 0; this.snap();
   }
   snap() { this.x = wx(this.u.x); this.z = wz(this.u.y); this.angle = Math.PI / 2 - this.u.face; }
-  remove() { for (const o of [this.m.root, this.ring, this.base, this.arrow, this.glow, this.bubble]) if (o) { this.st.scene.remove(o); o.material?.dispose(); } this.m.mat.dispose(); this.tag.remove(); }
+  // 紅色弧線：剛剛是從哪個方向被打的
+  hitFrom(ang) { const w = this.wedges[this.wedge++ % 3]; if (w) { w.userData.life = 1; w.rotation.y = -ang; } }
+  remove() { for (const o of [this.m.root, this.ring, this.base, this.arrow, this.glow, this.bubble, ...this.wedges]) if (o) { this.st.scene.remove(o); o.material?.dispose(); } this.m.mat.dispose(); this.tag.remove(); }
   tagShake() { this.tag.animate([{ marginLeft: '-6px' }, { marginLeft: '6px' }, { marginLeft: '0' }], 160); }
   update(dt, k) {
     const u = this.u, st = this.st, sim = st.sim, my = st.me.team;
@@ -158,17 +172,18 @@ class HeroView {
     for (const o of [this.m.root, this.ring, this.base, this.arrow, this.glow]) if (o) o.visible = shown;
     this.bubble.visible = shown && (u.shield > 0 || u.armor > 0);
     if (u.inSteam && shown) { const s = st.world.steamOf[(u.y | 0) * W + (u.x | 0)]; if (s >= 0) st.world.steam[s].want = 1; }
+    for (const w of this.wedges) { w.userData.life = Math.max(0, w.userData.life - dt * 1.15); w.visible = shown && w.userData.life > 0; w.material.opacity = Math.min(1, w.userData.life * 1.6) * .9; }
     if (!shown) { if (!L.hide) { this.tag.style.display = 'none'; L.hide = true; } return; }
     if (L.hide) { this.tag.style.display = ''; L.hide = false; }
     this.angle += wrap(Math.PI / 2 - u.face - this.angle) * (1 - Math.exp(-(u.faceLock > 0 ? 30 : 14) * dt));
     const sp = Math.min(1, hyp(u.vx, u.vy) / 3); const l = u.leap, air = l ? Math.sin(Math.min(1, (l.t + k / 60) / l.dur) * Math.PI) * 2.7 : 0; this.m.root.position.set(this.x, air, this.z); this.m.spin.rotation.y = this.angle; if (u.stun > 0) this.m.tilt.rotation.z = Math.sin(st.fx.t * 22) * .16;
     this.m.pose(dt, sp); if (u.dash) this.m.tilt.rotation.x = .75; if (l) this.m.tilt.rotation.x = l.t / l.dur * TAU;
     if (sp > .5 && (this.dustT -= dt) < 0) { this.dustT = .16; st.fx.dust(this.x, this.z); }
-    for (const o of [this.ring, this.base, this.glow]) o.position.set(this.x, .028, this.z);
+    for (const o of [this.ring, this.base, this.glow, ...this.wedges]) o.position.set(this.x, .028, this.z);
     if (this.arrow) { this.arrow.position.set(this.x, .032, this.z); this.arrow.rotation.y = this.angle; }
     this.glow.material.opacity = u.super >= 1 && (this.me || u.team === my) ? .55 + Math.sin(st.fx.t * 6) * .35 : 0; this.bubble.position.set(this.x, .75 + air, this.z); this.puff = Math.max(0, this.puff - dt * 5);
     if (this.bubble.visible) { const soft = u.armor > 0; this.bubble.material.color.set(soft ? '#ffb9d6' : '#c9f4ff'); this.bubble.material.opacity = soft ? .34 + this.puff * .3 : .3; this.bubble.scale.setScalar(1 + this.puff * .12); }
-    const [sx, sy] = st.screen(this.x, ({ tang: 2.05, cotton: 2.02 }[u.hero] || 1.78) + air, this.z); this.tag.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px)`;
+    const [sx, sy] = st.screen(this.x, ({ tang: 2.05, cotton: 2.02, stool: 1.55 }[u.hero] || 1.78) + air, this.z); this.tag.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px)${st.tagK}`;
     const hp = Math.max(0, u.hp / u.max), arm = Math.min(1, u.armor / u.max); if (arm !== L.arm) { L.arm = arm; this.el.arm.style.transform = `scaleX(${arm.toFixed(3)})`; } if (hp !== L.hp || u.hp !== L.raw) { L.raw = u.hp; L.hp = hp; this.el.hp.style.transform = `scaleX(${hp.toFixed(3)})`; if (this.me) this.el.name.textContent = Math.max(0, Math.round(u.hp)); this.tag.classList.toggle('low', hp < .34); }
     if (u.tokens !== L.tok) { L.tok = u.tokens; this.el.tok.hidden = !u.tokens; this.el.tok.textContent = u.tokens; }
     if (this.me) this.el.am.forEach((a, i) => { const q = clamp(u.ammo - i, 0, 1), w = q >= 1 ? 1 : Math.floor(q * 20) / 20; if (a._w !== w) { a._w = w; a.style.transform = `scaleX(${w})`; a.className = w >= 1 ? 'full' : ''; } });

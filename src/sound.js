@@ -1,10 +1,10 @@
 
 // ============================================================
-// 15. 音效與配樂：全部用程式即時合成，不需要音檔
+// 16. 音效與配樂：全部用程式即時合成，不需要音檔
 // ============================================================
 const VOL = { sfx: 3.4, music: .48 };                 // 兩條音軌的音量
 class Sound {
-  constructor() { this.sfxOn = true; this.musicOn = true; this.speed = 1; this.step = 0; this.last = {}; this.key = 293.66; this.scale = [0, 2, 4, 7, 9]; }
+  constructor() { this.sfxOn = true; this.musicOn = true; this.speed = 1; this.step = 0; this.last = {}; Object.assign(this, Sound.SONG.token); this.scale = [0, 2, 4, 7, 9]; }
   // 瀏覽器規定要先點一下畫面才能出聲
   unlock() {
     if (!this.ctx) {
@@ -81,6 +81,11 @@ class Sound {
       own() { [440, 587, 880].forEach((f, i) => T(f, f, .15, { type: 'triangle', v: .22, at: i * .06 })); }, lost() { [587, 440, 330].forEach((f, i) => T(f, f, .15, { type: 'triangle', v: .2, at: i * .07 })); },
       drape() { N(.26, { type: 'bandpass', f: 900, f2: 260, q: .6, v: .22 }); }, point() { T(1100, 1240, .035, { type: 'triangle', v: .13 }); },
       rankUp() { [[523, 0], [659, .1], [784, .2], [1047, .3], [1319, .44], [1568, .58]].forEach(([f, at]) => { T(f, f, .34, { type: 'square', v: .09, at }); T(f / 2, f / 2, .34, { type: 'triangle', v: .16, at }); }); N(.9, { type: 'highpass', f: 5200, v: .08, at: .44 }); },
+      combo() { [523, 659, 784, 1047].forEach((f, i) => { T(f, f, .13, { type: 'square', v: .1, at: i * .055 }); T(f * 2, f * 2, .1, { type: 'triangle', v: .12, at: i * .055 }); }); N(.12, { type: 'highpass', f: 4000, v: .14, at: .17 }); },
+      stamp() { T(190, 70, .11, { v: .5 }); N(.05, { type: 'lowpass', f: 1500, v: .4 }); T(900, 700, .04, { type: 'triangle', v: .12 }); },
+      unlock() { [[659, 0], [784, .09], [1047, .18], [1319, .3], [1568, .42]].forEach(([f, at]) => { T(f, f, .3, { type: 'triangle', v: .22, at }); T(f * 2, f * 2, .16, { type: 'sine', v: .08, at }); }); },
+      step() { [784, 1175].forEach((f, i) => T(f, f, .16, { type: 'triangle', v: .24, at: i * .08 })); },
+      beat() { T(125, 82, .11, { v: .42 }); T(112, 74, .12, { v: .32, at: .17 }); },
       ui() { T(620, 820, .05, { type: 'triangle', v: .2 }); }, pickHero() { T(392, 523, .07, { type: 'triangle', v: .25 }); T(659, 784, .09, { type: 'triangle', v: .22, at: .06 }); },
       win() { [[523, 0], [659, .13], [784, .26], [1047, .39], [784, .56], [1047, .69], [1319, .84]].forEach(([f, at]) => { T(f, f, .26, { type: 'square', v: .1, at }); T(f / 2, f / 2, .3, { type: 'triangle', v: .18, at }); }); },
       lose() { [[440, 0], [392, .2], [349, .4], [262, .62]].forEach(([f, at]) => T(f, f * .98, .32, { type: 'triangle', v: .24, at })); }
@@ -89,21 +94,30 @@ class Sound {
 
   // ---- 配樂：五聲音階的八小節循環，倒數時會加快；最後一攤用小調，聽起來比較緊張 ----
   tempo(k) { this.speed = k; }
-  startMusic(mode) { if (this.timer) return; [this.key, this.scale] = { ball: [329.63, [0, 2, 4, 7, 9]], zone: [261.63, [0, 2, 4, 7, 9]], solo: [246.94, [0, 3, 5, 7, 10]] }[mode] || [293.66, [0, 2, 4, 7, 9]]; this.step = 0; this.next = 0; this.timer = setInterval(() => this.pump(), 60); }
+  startMusic(mode) { if (this.timer && this.song === mode) return; clearInterval(this.timer); const m = Sound.SONG[mode] || Sound.SONG.token; this.song = mode; this.key = m.key; this.scale = m.scale || [0, 2, 4, 7, 9]; this.bpm = m.bpm; this.soft = !!m.soft; this.tune = m.tune; this.root = m.root; this.speed = 1; this.step = 0; this.next = 0; this.timer = setInterval(() => this.pump(), 60); }
   stopMusic() { clearInterval(this.timer); this.timer = null; this.speed = 1; }
   pump() {
     const c = this.ctx; if (!c || c.state !== 'running' || !this.musicOn) { this.next = 0; return; }
     if (!this.next || this.next < c.currentTime - .3) this.next = c.currentTime + .05;
-    while (this.next < c.currentTime + .18) { this.note(this.step, this.next); this.step = (this.step + 1) % 128; this.next += 60 / (116 * this.speed) / 4; }
+    while (this.next < c.currentTime + .18) { this.note(this.step, this.next); this.step = (this.step + 1) % 128; this.next += 60 / (this.bpm * this.speed) / 4; }
   }
   note(s, t0) {
     const b = this.mus, bar = s >> 4, q = s & 15, D = this.scale, hz = n => this.key * 2 ** ((D[((n % 5) + 5) % 5] + 12 * Math.floor(n / 5)) / 12);
-    if (!(s & 1)) { const n = Sound.TUNE[bar][q >> 1]; if (n !== null) { this.tone(b, hz(n), hz(n), .3, { type: 'triangle', v: .34, t0, up: .003 }); this.tone(b, hz(n + 5), hz(n + 5), .11, { type: 'square', v: .05, t0, up: .002 }); } }
-    const root = Sound.ROOT[bar]; if (q === 0 || q === 6 || q === 8 || q === 14) this.tone(b, hz(root) / 2, hz(root) / 2, .22, { type: 'triangle', v: .5, t0, up: .006 });
+    if (!(s & 1)) { const n = this.tune[bar][q >> 1]; if (n !== null) { this.tone(b, hz(n), hz(n), .3, { type: 'triangle', v: .34, t0, up: .003 }); this.tone(b, hz(n + 5), hz(n + 5), .11, { type: 'square', v: .05, t0, up: .002 }); } }
+    const root = this.root[bar]; if (this.soft) {      // 選單：慢慢的撥弦，沒有鼓
+      for (const [at, n] of [[0, 0], [4, 2], [8, 4], [12, 2]]) if (q === at) this.tone(b, hz(root + n) / 2, hz(root + n) / 2, .5, { type: 'triangle', v: at ? .16 : .3, t0, up: .008 }); if (q % 8 === 4) this.noise(b, .05, { type: 'highpass', f: 6500, v: .05, t0 }); return;
+    }
+    if (q === 0 || q === 6 || q === 8 || q === 14) this.tone(b, hz(root) / 2, hz(root) / 2, .22, { type: 'triangle', v: .5, t0, up: .006 });
     if (q % 8 === 0) this.tone(b, 130, 46, .13, { v: .62, t0 }); if (q % 8 === 4) this.noise(b, .09, { type: 'bandpass', f: 1900, q: .7, v: .26, t0 });
     if (!(s & 1)) this.noise(b, .03, { type: 'highpass', f: 7500, v: q % 4 === 2 ? .13 : .06, t0 }); if (q === 3 || q === 11 || q === 14) this.tone(b, 1050, 980, .035, { type: 'triangle', v: .16, t0 });
   }
 }
 const _ = null;
-Sound.TUNE = [[3, _, 4, 5, 6, _, 5, 4], [3, _, 2, 3, 4, _, _, _], [5, _, 5, 4, 3, 2, 1, 2], [3, _, _, 2, 1, _, _, _], [2, _, 3, 4, 5, _, 4, 3], [7, _, 6, 5, 4, _, 3, _], [4, 5, 4, 3, 2, _, 1, 2], [0, _, _, 3, 5, _, _, _]];
-Sound.ROOT = [0, 0, 4, 3, 4, 0, 1, 0];
+// 每種模式一首。tune 是八小節的旋律（五聲音階的第幾個音，_ 是休息），root 是每小節的低音
+Sound.SONG = {
+  token: { key: 293.66, bpm: 116, root: [0, 0, 4, 3, 4, 0, 1, 0], tune: [[3, _, 4, 5, 6, _, 5, 4], [3, _, 2, 3, 4, _, _, _], [5, _, 5, 4, 3, 2, 1, 2], [3, _, _, 2, 1, _, _, _], [2, _, 3, 4, 5, _, 4, 3], [7, _, 6, 5, 4, _, 3, _], [4, 5, 4, 3, 2, _, 1, 2], [0, _, _, 3, 5, _, _, _]] },
+  ball: { key: 329.63, bpm: 126, root: [0, 0, 3, 4, 0, 3, 4, 0], tune: [[5, _, 5, 6, 7, _, 5, _], [4, _, 4, 5, 6, _, _, _], [5, 6, 7, _, 8, _, 7, 6], [5, _, 4, _, 3, _, _, _], [3, 3, _, 4, 5, _, 3, _], [6, 6, _, 5, 4, _, _, _], [5, _, 6, 5, 4, 3, 2, _], [3, _, _, 5, 3, _, _, _]] },
+  zone: { key: 261.63, bpm: 112, root: [0, 3, 0, 4, 3, 4, 1, 0], tune: [[0, _, 3, _, 2, 3, _, 4], [5, _, 4, 3, _, 2, _, _], [0, _, 3, _, 2, 3, _, 5], [6, _, 5, 4, 3, _, _, _], [7, _, 6, 5, _, 4, 5, _], [6, _, 5, 4, _, 3, _, _], [4, 3, 2, _, 3, 2, 1, _], [0, _, 2, _, 0, _, _, _]] },
+  solo: { key: 246.94, bpm: 120, scale: [0, 3, 5, 7, 10], root: [0, 0, 3, 0, 3, 0, 4, 0], tune: [[5, _, _, 7, 8, _, 7, _], [9, _, 8, 7, 5, _, _, _], [5, _, _, 7, 8, _, 10, _], [9, 8, _, 7, 8, _, _, _], [10, _, 10, 9, 8, _, 9, _], [8, _, 7, _, 5, _, 7, _], [8, 8, 7, _, 6, 6, 5, _], [5, _, _, _, 5, _, _, _]] },
+  menu: { key: 293.66, bpm: 86, soft: true, root: [0, 3, 4, 0, 3, 4, 1, 0], tune: [[3, _, _, 5, _, _, 4, _], [3, _, _, _, 2, _, _, _], [4, _, _, 5, _, _, 6, _], [5, _, _, _, _, _, _, _], [7, _, _, 6, _, _, 5, _], [4, _, _, 5, 3, _, _, _], [2, _, _, 3, _, _, 4, _], [3, _, _, _, _, _, _, _]] }
+};

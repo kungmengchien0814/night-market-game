@@ -67,6 +67,7 @@ const HEROES = {
   }
 };
 const HERO_IDS = Object.keys(HEROES);
+const DUMMY = { name: '練習凳', food: '', role: '', hp: 4200, speed: 1.6, reload: 1, cool: 1, range: 0, need: 1, atk: {}, sup: {}, ai: {} };      // 試吃用的假人
 
 // 難度只影響電腦的反應、準度、走位，不改血量和傷害。
 const LEVELS = {
@@ -88,7 +89,7 @@ function makeRandom(seed) {               // 可重現的亂數
 }
 
 class Sim {
-  // roster: [{hero, team, human}]，team 0 是我方（下方），1 是敵方（上方）；最後一攤每個人自成一隊（0~7）
+  // roster: [{hero, team, human, flavor}]，team 0 是我方（下方），1 是敵方（上方）；最後一攤每個人自成一隊（0~7）
   constructor({ seed = 1, roster, foeLevel = 'normal', allyLevel = 'normal', map = ALL_MAPS[0] }) {
     this.rnd = makeRandom(seed); this.map = map; this.mode = map.mode; this.rule = MODES[map.mode];
     this.grid = makeGrid(map); useSize(map.w, map.h);
@@ -99,11 +100,11 @@ class Sim {
     this.threat = Array.from({ length: teams }, field); this.threatAt = -1; this.dist = field(); this.from = new Int16Array(W * H); this.uid = 1;
     const seat = [0, 0], starts = map.starts.map(p => [this.rnd(), p]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
     this.units = roster.map((r, id) => {
-      const h = HEROES[r.hero], solo = this.mode === 'solo', p = solo ? starts[id % starts.length] : (map.seats || this.rule.seats)[seat[r.team]++];
-      const home = r.team && !solo ? { x: W - p[0], y: H - p[1] } : { x: p[0], y: p[1] };
+      const h = HEROES[r.hero] || DUMMY, solo = this.mode === 'solo', doll = r.team && map.dolls, p = solo ? starts[id % starts.length] : (doll || map.seats || this.rule.seats)[seat[r.team]++];
+      const home = r.team && !solo && !doll ? { x: W - p[0], y: H - p[1] } : { x: p[0], y: p[1] };
       const lv = typeof r.level === 'object' ? r.level : LEVELS[r.level || (r.team ? foeLevel : allyLevel)], face = home.y < H / 2 ? Math.PI / 2 : -Math.PI / 2;
       return {
-        id, team: r.team, hero: r.hero, h, human: !!r.human, home, field: field(),
+        id, team: r.team, hero: r.hero, flavor: r.flavor || 0, h, human: !!r.human, sway: doll ? p[2] : 0, home, field: field(),
         x: home.x, y: home.y, px: home.x, py: home.y, vx: 0, vy: 0, mx: 0, my: 0, face, faceLock: 0,
         max: h.hp * this.bulk(h), hp: h.hp * this.bulk(h), ammo: 3, super: 0, cool: 0, alive: true, respawn: 0, shield: this.mode === 'solo' ? 3 : 1, armor: 0, armorT: 0, calm: 9, healTick: 0, place: 0,
         slow: 0, stun: 0, reveal: 0, dash: null, leap: null, push: null, burst: null, tokens: 0, hidden: false, seen: 0,
@@ -155,7 +156,7 @@ class Sim {
     this.separate();
     this.moveShots(dt); this.moveLobs(dt); this.tickZones(dt);
     this.updateHidden();
-    if (this.ball) this.tickBall(dt); else if (this.spots) this.tickZone(dt); else { this.pickTokens(dt); if (this.safe) this.tickSolo(dt); else this.checkWin(dt); }
+    if (this.mode === 'drill') return; if (this.ball) this.tickBall(dt); else if (this.spots) this.tickZone(dt); else { this.pickTokens(dt); if (this.safe) this.tickSolo(dt); else this.checkWin(dt); }
   }
 
   tickUnit(u, dt, input) {
@@ -171,7 +172,7 @@ class Sim {
     u.reveal = Math.max(0, u.reveal - dt); u.cool = Math.max(0, u.cool - dt); u.faceLock = Math.max(0, u.faceLock - dt);
     u.calm += dt; if (u.armor > 0 && (u.armorT -= dt) <= 0) u.armor = 0;
     if (u.ammo < 3) u.ammo = Math.min(3, u.ammo + dt / u.h.reload);
-    if (u.super < 1) this.charge(u, dt * .01);
+    if (u.super < 1) this.charge(u, dt * (this.mode === 'drill' && u.human ? .16 : .01));
     // 三秒沒打架就開始回血
     if (u.calm > 3 && u.hp < u.max) {
       if ((u.healTick -= dt) <= 0) { u.healTick = 1; this.heal(u, u.max * .13, null); }
@@ -180,11 +181,14 @@ class Sim {
     u.mx = u.my = 0;
     if (u.leap) return this.moveLeap(u, dt);
     if (u.stun <= 0 && !u.dash) {
-      if (u.human) this.readHuman(u, input); else this.runAI(u, dt);
+      if (u.human) this.readHuman(u, input); else if (u.h === DUMMY) this.runDummy(u); else this.runAI(u, dt);
     }
     if (u.burst) this.runBurst(u, dt);
     this.moveUnit(u, dt);
   }
+
+  // 練習凳：左右慢慢晃，一下子沒被打就補滿血
+  runDummy(u) { if (u.sway) u.mx = clamp(u.home.x + Math.sin(this.time * 1.1) * u.sway - u.x, -1, 1); if (u.calm > 1.8 && u.hp < u.max) this.heal(u, u.max, null); }
 
   readHuman(u, input) {
     if (!input) return;
