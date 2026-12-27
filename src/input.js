@@ -28,11 +28,11 @@ class Input {
     if (!this.on) return; e.preventDefault();
     if (e.pointerType === 'mouse') { this.use('mouse'); this.mouse = [e.clientX, e.clientY]; if (e.button === 0) this.held = true; if (e.button === 2) this.superHold = true; return; }
     this.use('touch');
-    const x = e.clientX, y = e.clientY, [sx, sy, sr] = this.center('S'); let k = (this.flip ? innerWidth - x : x) < innerWidth * .46 ? 'L' : 'R';
+    const x = e.clientX, y = e.clientY, W0 = this.layer.clientWidth || innerWidth, H0 = this.layer.clientHeight || innerHeight, [sx, sy, sr] = this.center('S'); let k = (this.flip ? W0 - x : x) < W0 * .46 ? 'L' : 'R';
     if (hyp(x - sx, y - sy) < sr + 12) k = 'S'; if (this.sticks[k]) return;
     // 搖桿跟著手指落點走，不用低頭找
     const [cx, cy, r] = this.center(k), float = k !== 'S' && hyp(x - cx, y - cy) > r * .55, size = this.size || 1, r1 = r / size;
-    const bx = float ? clamp(x, r + 4, innerWidth - r - 4) : cx, by = float ? clamp(y, r + 4, innerHeight - r - 4) : cy;
+    const bx = float ? clamp(x, r + 4, W0 - r - 4) : cx, by = float ? clamp(y, r + 4, H0 - r - 4) : cy;
     this.sticks[k] = { id: e.pointerId, bx, by, ox: bx - cx, oy: by - cy, dx: 0, dy: 0, r: (r1 > 70 ? 66 : Math.min(56, r1)) * size, t: performance.now(), moved: false }; this.move(e);
   }
   move(e) {

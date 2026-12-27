@@ -151,7 +151,7 @@ function enter(next) {
   for (const id of ['menu', 'over', 'pauseBox', ...Object.keys(BOXES), 'dead', 'count', 'arrow', 'low']) $(id).hidden = true; $('hud').hidden = $('tags').hidden = false; $('mini').hidden = !sim.safe; $('coach').hidden = !drill; $('hud').dataset.hint = ''; hud._d = false;
   const [a, b] = sim.safe ? ['還剩', '辣椒'] : ['我方', '敵方']; $('s0').querySelector('small').textContent = a; $('s1').querySelector('small').textContent = b;
   for (const t of [0, 1]) $('s' + t)._n = -1; hud._c = hud._s = hud._h = null; hud.kickIcon(); hud.superBar(); if (!drill) { hud.score(); hud.clock(); } if (sim.safe) hud.mini(); $('tips').className = drill ? '' : 'show';
-  $('feed').textContent = ''; $('clock').className = ''; if (drill) special = null; hud.ribbon(); $('hud').classList.toggle('intro', !drill); if (!drill) lineUp(); else $('vs').hidden = true;
+  $('feed').textContent = ''; for (const id of ['toast', 'combo']) $(id).getAnimations().forEach(a => a.cancel()); $('clock').className = ''; if (drill) special = null; hud.ribbon(); $('hud').classList.toggle('intro', !drill); if (!drill) lineUp(); else $('vs').hidden = true;
   sound.startMusic(sim.mode); $('big').textContent = '';
 }
 // 開場介紹兩隊。大頭照趁布簾還遮著的時候先拍好，打到一半才不會頓一下
@@ -267,7 +267,7 @@ function showHero(id, quiet) {
   hero = id; look = wearOf(id); const h = HEROES[id]; stage.pick = HERO_IDS.indexOf(id); stage.menu.wear(stage.pick, look); mark('heroes', id); if (!quiet) { remember({ hero }); sound.unlock(); sound.play('pickHero'); const a = stage.menu.actors[stage.pick]; a.squash = .3; a.kick = 1; }
   $('hName').textContent = h.name; $('hFood').textContent = `${h.food}・${h.role}`;
   $('stats').innerHTML = [['血量', pct(h.hp, 3300, 5500)], ['速度', pct(h.speed, 2.75, 3.2)], ['射程', pct(h.range, 2.7, 9.4)]].map(([n, p]) => `<div><span>${n}</span><i><s style="width:${p}%"></s></i></div>`).join('');
-  $('atk').innerHTML = `<b>${h.atk.name}</b>${h.atk.text}`; $('sup').innerHTML = `<b>${h.sup.name}</b>${h.sup.text}`; showTaste(); if (tab === 'rank' && rank.next) showRank();
+  $('atk').innerHTML = `<b>${h.atk.name}</b>${h.atk.text}`; $('sup').innerHTML = `<b>${h.sup.name}</b>${h.sup.text}`; showTaste(); if (tab === 'rank' && rank.next) showRank(); layout();      // 招式說明長短不一，點菜單會變高變矮
 }
 // 口味色票：還沒解鎖的也可以先點來看
 function showTaste() {
@@ -395,12 +395,22 @@ if (location.protocol === 'https:' && !/claude/.test(location.hostname)) {
 
 // 依畫面大小決定選單時角色要站在哪裡
 function layout() {
-  const w = innerWidth, h = innerHeight; const roomy = Math.min(w, h) >= 600; stage.resize(w, h); if (paused && sim) stage.frame(0, 1, null); stage.tagK = roomy ? ' scale(1.32)' : ''; document.body.classList.toggle('big', roomy); input.size = stickK(); hud._bar = undefined; hud.edge = Math.max(0, (parseFloat(getComputedStyle($('pause')).right) || 10) - 14); if ($('menu').hidden) return; const b = $('board').getBoundingClientRect(); $('tabs').style.left = w < h ? '' : b.right + 12 + 'px'; const s = (w < h ? $('tabs') : $('slip')).getBoundingClientRect(), s2 = $('slip').getBoundingClientRect();
-  const t = $('taste'), th = t.offsetHeight, tall = w < h, beside = b.left - t.offsetWidth >= 10, top = beside ? b.top : b.bottom + 6;       // 口味放在角色左邊；招牌旁邊塞得下就往上靠
-  t.style.left = (tall ? 8 - (beside && b.left < 95 ? 2 : 0) : Math.max(14, parseFloat(getComputedStyle($('board')).marginLeft))) + 'px'; t.style.top = (tall ? Math.max(top, Math.min((b.bottom + s.top - th) / 2, s.top - th - 6)) : h - th - 18) + 'px';
-  stage.box = w < h ? { x: w / 2, y: (b.bottom + s.top) / 2, w, h: Math.max(90, s.top - b.bottom) } : { x: ((h < 500 ? t.getBoundingClientRect().right * .55 : 0) + s2.left) / 2, y: (b.bottom + h) / 2, w: s2.left, h: h - b.bottom };
+  const app = $('app'), w = app.clientWidth || innerWidth, h = app.clientHeight || innerHeight, tall = w < h, low = !tall && h <= 480, roomy = Math.min(w, h) >= 600;      // 用版面真正的大小算；手機剛轉向時 innerWidth 可能還是舊的
+  if (w !== stage.w || h !== stage.h) { stage.resize(w, h); if (paused && sim) stage.frame(0, 1, null); }
+  stage.tagK = roomy ? ' scale(1.32)' : ''; document.body.classList.toggle('big', roomy); input.size = stickK(); hud._bar = undefined; hud.edge = Math.max(0, (parseFloat(getComputedStyle($('pause')).right) || 10) - 14);
+  if ($('menu').hidden) return;
+  const tabs = $('tabs'), t = $('taste'), box = el => el.getBoundingClientRect(), b = box($('board')); tabs.style.left = tall || low ? '' : b.right + 12 + 'px';      // 平板橫放：分頁排在招牌右邊；手機橫放在招牌下面，位置寫在樣式表
+  const slip = box($('slip')), tb = box(tabs); t.classList.remove('row'); if (tall && b.left - t.offsetWidth < 10 && tb.top - b.bottom < t.offsetHeight + 10) t.classList.add('row'); const th = t.offsetHeight, tw = t.offsetWidth;      // 放不下兩排就排成一列
+  if (tall) {      // 直放：角色在招牌和分頁中間，口味放角色左邊；招牌旁邊塞得下就往上靠
+    const beside = b.left - tw >= 10, top = beside ? b.top : b.bottom; t.style.left = 8 - (beside && b.left < 95 ? 2 : 0) + 'px'; t.style.top = Math.max(top, Math.min((b.bottom + tb.top - th) / 2, tb.top - th - 6)) + 'px';
+    stage.box = { x: w / 2, y: (b.bottom + tb.top) / 2, w, h: Math.max(90, tb.top - b.bottom) }; return;
+  }
+  const left = Math.max(14, parseFloat(getComputedStyle($(low ? 'pause' : 'board'))[low ? 'right' : 'marginLeft']) || 0), top = low ? tb.bottom : b.bottom; t.style.left = left + 'px'; t.style.top = (low ? Math.max(top + 6, Math.min(h - th - 8, (top + h - th) / 2)) : h - th - 18) + 'px';
+  const from = low ? left + tw : 0, wide = slip.left - from; stage.box = { x: from + wide * (low ? .43 : .5), y: (top + h) / 2, w: wide * (low ? .86 : 1), h: h - top };      // 手機橫放時角色偏左一點，右邊的道具才不會被點菜單切到
 }
 new ResizeObserver(layout).observe($('app'));
+// 手機轉向時尺寸會分幾次才到位，多算幾次；順便把被瀏覽器推歪的頁面拉回原位
+for (const k of ['resize', 'orientationchange', 'pageshow']) addEventListener(k, () => { scrollTo(0, 0); layout(); setTimeout(layout, 120); setTimeout(layout, 500); });
 
 function tick(now) {
   const ms = now - last; last = now; let dt = clamp(ms / 1000, 0, .1); nav.tick(dt);
