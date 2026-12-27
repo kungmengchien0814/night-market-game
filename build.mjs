@@ -1,7 +1,7 @@
 // 把 src/ 裡的檔案合併成一個 index.html
 import fs from 'node:fs'; import { createHash } from 'node:crypto';
 const at = f => new URL(f, import.meta.url), rd = f => fs.readFileSync(at('src/' + f), 'utf8').trim();
-const FILES = ['maps.js', 'sim.js', 'ai.js', 'ball.js', 'modes.js', 'kit.js', 'heroes3d.js', 'flavors.js', 'floors.js', 'world.js', 'ball3d.js', 'fx.js', 'menu3d.js', 'stage.js', 'sound.js', 'rank.js', 'input.js', 'main.js'];
+const FILES = ['maps.js', 'sim.js', 'ai.js', 'ball.js', 'modes.js', 'kit.js', 'heroes3d.js', 'flavors.js', 'floors.js', 'crowd.js', 'world.js', 'ball3d.js', 'fx.js', 'menu3d.js', 'stage.js', 'sound.js', 'rank.js', 'daily.js', 'book.js', 'input.js', 'main.js'];
 const js = FILES.map(rd).join('\n\n'), css = rd('style.css'), page = rd('template.html');
 // 字型檔改過就換一個網址，才不會讀到舊的
 const ver = createHash('md5').update(fs.readFileSync(at('fonts/round.woff2'))).update(fs.readFileSync(at('fonts/sign.woff2'))).digest('hex').slice(0, 8);

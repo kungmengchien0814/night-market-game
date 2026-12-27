@@ -19,54 +19,61 @@ const RULES = {
 const HEROES = {
   boba: {
     name: '波波', food: '珍珠奶茶', role: '近距離爆發', hp: 5000, speed: 2.85, reload: 1.5, cool: .32, range: 6.2, need: 4600,
-    atk: { name: '珍珠連噴', text: '一次噴 5 顆珍珠，貼得越近越痛。', kind: 'pearl', n: 5, spread: .5, dmg: 292, spd: 11.5, r: .17 },
+    atk: { name: '珍珠連噴', text: '一次噴 5 顆珍珠，貼得越近越痛。', kind: 'pearl', n: 5, spread: .5, dmg: 282, spd: 11.5, r: .17 },
     sup: { name: '特大波霸', text: '滾出巨大波霸，撞飛敵人和塑膠籃。', kind: 'bigpearl', dmg: 1050, spd: 9.5, r: .6, range: 9.5 },
     ai: { keep: 2.0, mid: 2.4, fear: .75 }
   },
   tang: {
     name: '糖葫', food: '糖葫蘆', role: '遠距離狙擊', hp: 3300, speed: 2.8, reload: 1.6, cool: .4, range: 9.4, need: 5200,
-    atk: { name: '竹籤飛射', text: '射得又快又遠，飛越遠傷害越高。', kind: 'skewer', n: 1, spread: 0, dmg: 860, far: 500, spd: 15.5, r: .2 },
+    atk: { name: '竹籤飛射', text: '射得又快又遠，飛越遠傷害越高。', kind: 'skewer', n: 1, spread: 0, dmg: 875, far: 510, spd: 15.5, r: .2 },
     sup: { name: '滿天糖串', text: '灑出 9 支糖串，黏到就變慢。', kind: 'lance', n: 9, spread: .95, dmg: 580, spd: 13, r: .22, range: 8.6, slow: 1.6 },
     ai: { keep: 7.0, mid: 5.2, fear: 1.35 }
   },
   tofu: {
-    name: '阿臭', food: '臭豆腐', role: '隔牆投擲', hp: 4300, speed: 2.75, reload: 1.68, cool: .45, range: 7.2, need: 4600,
-    atk: { name: '現炸臭豆腐', text: '拋過牆砸下去，還留下一灘臭氣。', kind: 'tofu', dmg: 890, r: 1.28, zone: { r: 1.2, t: 1.9, dmg: 180 } },
+    name: '阿臭', food: '臭豆腐', role: '隔牆投擲', hp: 4200, speed: 2.75, reload: 1.68, cool: .45, range: 7.2, need: 4600,
+    atk: { name: '現炸臭豆腐', text: '拋過牆砸下去，還留下一灘臭氣。', kind: 'tofu', dmg: 830, r: 1.42, zone: { r: 1.4, t: 2.2, dmg: 225 } },
     sup: { name: '百年老滷', text: '砸出大片臭霧，讓敵人又痛又慢。', kind: 'pot', dmg: 600, r: 2.3, range: 7.6, zone: { r: 2.4, t: 5, dmg: 270, slow: true } },
     ai: { keep: 5.4, mid: 4.6, fear: 1.2 }
   },
   sausage: {
-    name: '包哥', food: '大腸包小腸', role: '貼身坦克', hp: 5500, speed: 2.95, reload: 1.12, cool: .5, range: 2.7, need: 5200,
-    atk: { name: '蒜頭連環拳', text: '貼身連打四拳，旁邊的人一起打。', kind: 'fist', n: 4, dmg: 285, spd: 12, r: .46, burst: .085 },
+    name: '包哥', food: '大腸包小腸', role: '貼身坦克', hp: 5300, speed: 2.95, reload: 1.12, cool: .5, range: 2.7, need: 5200,
+    atk: { name: '蒜頭連環拳', text: '貼身連打四拳，旁邊的人一起打。', kind: 'fist', n: 4, dmg: 268, spd: 12, r: .46, burst: .085 },
     sup: { name: '香腸衝撞', text: '往前猛衝撞暈敵人，還能撞破籃子。', kind: 'dash', dmg: 750, spd: 13.5, range: 6.2, stun: .75 },
     ai: { keep: .9, mid: 1.9, fear: .45 }
   },
   mango: {
     name: '芒冰', food: '芒果冰', role: '控場補血', hp: 4400, speed: 2.8, reload: 1.35, cool: .36, range: 7.4, need: 4200,
-    atk: { name: '碎冰彈', text: '丟出冰球，打中的敵人會變慢。', kind: 'ice', n: 1, spread: 0, dmg: 780, spd: 11.5, r: .27, slow: 1.1 },
-    sup: { name: '消暑大碗公', text: '擺出大碗冰，幫圈內的隊友回血。', kind: 'heal', r: 2.5, range: 5, zone: { r: 2.5, t: 4.5, heal: 520 } },
+    atk: { name: '碎冰彈', text: '丟出冰球，打中的敵人會變慢。', kind: 'ice', n: 1, spread: 0, dmg: 870, spd: 11.5, r: .27, slow: 1.1 },
+    sup: { name: '消暑大碗公', text: '擺出大碗冰，幫圈內的隊友回血。', kind: 'heal', r: 2.5, range: 5, zone: { r: 2.5, t: 4.5, heal: 560 } },
     ai: { keep: 5.2, mid: 3.8, fear: 1.05 }
   },
   qball: {
-    name: 'Q球', food: '地瓜球', role: '彈跳刺客', hp: 4200, speed: 3.2, reload: 1.25, cool: .3, range: 7.6, need: 4400,
+    name: 'Q球', food: '地瓜球', role: '彈跳刺客', hp: 4400, speed: 3.2, reload: 1.25, cool: .3, range: 7.6, need: 4400,
     atk: { name: '彈彈連發', text: '射出兩顆會撞牆反彈的地瓜球。', kind: 'bounce', n: 2, spread: .13, dmg: 465, spd: 12.5, r: .2, bounce: 2 },
     sup: { name: '一躍而起', text: '跳過牆壓下去，砸傷並彈開敵人。', kind: 'leap', dmg: 950, r: 1.5, range: 6.4 },
     ai: { keep: 2.9, mid: 2.6, fear: .85 }
   },
   corn: {
     name: '阿玉', food: '烤玉米', role: '連射砲手', hp: 4000, speed: 2.8, reload: 1.62, cool: .55, range: 8.2, need: 4900,
-    atk: { name: '玉米連珠砲', text: '一口氣連射 6 粒玉米，打得很遠。', kind: 'kernel', n: 6, dmg: 278, spd: 14, r: .17, burst: .065, sway: .05 },
+    atk: { name: '玉米連珠砲', text: '一口氣連射 6 粒玉米，打得很遠。', kind: 'kernel', n: 6, dmg: 290, spd: 14, r: .17, burst: .065, sway: .05 },
     sup: { name: '爆米花炸彈', text: '射出整根玉米，一碰就爆開。', kind: 'cob', dmg: 520, spd: 10.5, r: .34, range: 7.6, pop: { kind: 'pop', n: 10, dmg: 370, spd: 9, r: .22, range: 3 } },
     ai: { keep: 5.8, mid: 4.2, fear: 1.1 }
   },
   cotton: {
     name: '棉棉', food: '棉花糖', role: '護盾輔助', hp: 4300, speed: 2.85, reload: 1.45, cool: .36, range: 6.4, need: 4300,
     atk: { name: '黏黏糖雲', text: '飄出三團會穿過敵人的大糖雲。', kind: 'fluff', n: 3, spread: .46, dmg: 405, spd: 7.8, r: .33, pierce: true },
-    sup: { name: '軟綿綿護盾', text: '幫自己和身邊的隊友套上護盾。', kind: 'armor', r: 4.2, range: 0, armor: 1900, keep: 6 },
+    sup: { name: '軟綿綿護盾', text: '幫自己和身邊的隊友套上護盾。', kind: 'armor', r: 4.2, range: 0, armor: 1640, keep: 6 },
     ai: { keep: 3.6, mid: 3, fear: .95 }
   }
 };
 const HERO_IDS = Object.keys(HEROES);
+// 每種模式吃香的角色不一樣，所以血量再微調一次：數字是讓電腦互打幾千場調出來的。最後一攤大家都比較耐打
+const BULK = {
+  token: { fist: 1.05, pearl: 1.04, skewer: 1.04, kernel: 1.03, fluff: 1.03, ice: .96, tofu: .95, bounce: .96 },
+  ball: { fist: .98, pearl: .96, skewer: 1.08, bounce: .96, fluff: 1.03, kernel: 1.02 },
+  zone: { fist: .92, pearl: .95, skewer: 1.09, tofu: 1.12, kernel: .95, ice: 1.02 },
+  solo: { fist: 1.25, bounce: 1.76, pearl: 1.46, skewer: 1.3, tofu: 1.26, ice: 1.25, fluff: 1.44 }
+};
 const DUMMY = { name: '練習凳', food: '', role: '', hp: 4200, speed: 1.6, reload: 1, cool: 1, range: 0, need: 1, atk: {}, sup: {}, ai: {} };      // 試吃用的假人
 
 // 難度只影響電腦的反應、準度、走位，不改血量和傷害。
@@ -88,11 +95,14 @@ function makeRandom(seed) {               // 可重現的亂數
   return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
 
+// 今日特餐會改的數字；平常全部照原樣
+const PLAIN = { hp: 1, dmg: 1, speed: 1, reload: 1, charge: 1, bounce: 0, size: 1, steam: 0 };
+
 class Sim {
   // roster: [{hero, team, human, flavor}]，team 0 是我方（下方），1 是敵方（上方）；最後一攤每個人自成一隊（0~7）
-  constructor({ seed = 1, roster, foeLevel = 'normal', allyLevel = 'normal', map = ALL_MAPS[0] }) {
+  constructor({ seed = 1, roster, foeLevel = 'normal', allyLevel = 'normal', map = ALL_MAPS[0], mod = null }) {
     this.rnd = makeRandom(seed); this.map = map; this.mode = map.mode; this.rule = MODES[map.mode];
-    this.grid = makeGrid(map); useSize(map.w, map.h);
+    this.grid = makeGrid(map); useSize(map.w, map.h); this.mod = { ...PLAIN, ...mod }; this.box = HITBOX * this.mod.size; if (this.mod.steam) this.addSteam(this.mod.steam);
     this.time = 0; this.phase = 'play'; this.winner = null; this.reason = ''; this.place = 0; this.restart = 0;
     this.nextToken = 1.6; this.count = { team: -1, t: RULES.hold }; this.overtime = false;
     this.shots = []; this.lobs = []; this.zones = []; this.tokens = []; this.events = [];
@@ -102,11 +112,11 @@ class Sim {
     this.units = roster.map((r, id) => {
       const h = HEROES[r.hero] || DUMMY, solo = this.mode === 'solo', doll = r.team && map.dolls, p = solo ? starts[id % starts.length] : (doll || map.seats || this.rule.seats)[seat[r.team]++];
       const home = r.team && !solo && !doll ? { x: W - p[0], y: H - p[1] } : { x: p[0], y: p[1] };
-      const lv = typeof r.level === 'object' ? r.level : LEVELS[r.level || (r.team ? foeLevel : allyLevel)], face = home.y < H / 2 ? Math.PI / 2 : -Math.PI / 2;
+      const lv = typeof r.level === 'object' ? r.level : LEVELS[r.level || (r.team ? foeLevel : allyLevel)], face = home.y < H / 2 ? Math.PI / 2 : -Math.PI / 2, hp = Math.round(h.hp * this.bulk(h) * this.mod.hp / 50) * 50;
       return {
         id, team: r.team, hero: r.hero, flavor: r.flavor || 0, h, human: !!r.human, sway: doll ? p[2] : 0, home, field: field(),
         x: home.x, y: home.y, px: home.x, py: home.y, vx: 0, vy: 0, mx: 0, my: 0, face, faceLock: 0,
-        max: h.hp * this.bulk(h), hp: h.hp * this.bulk(h), ammo: 3, super: 0, cool: 0, alive: true, respawn: 0, shield: this.mode === 'solo' ? 3 : 1, armor: 0, armorT: 0, calm: 9, healTick: 0, place: 0,
+        max: hp, hp, run: h.speed * this.mod.speed, load: h.reload * this.mod.reload, ammo: 3, super: 0, cool: 0, alive: true, respawn: 0, shield: this.mode === 'solo' ? 3 : 1, armor: 0, armorT: 0, calm: 9, healTick: 0, place: 0,
         slow: 0, stun: 0, reveal: 0, dash: null, leap: null, push: null, burst: null, tokens: 0, hidden: false, seen: 0,
         stats: { ko: 0, down: 0, dmg: 0, heal: 0, token: 0, goal: 0, spot: 0 },
         ai: r.human ? null : { lv, think: id * .05, path: [], foe: null, seen: {}, strafe: id % 2 ? 1 : -1, strafeT: 0, fire: .5, sup: 0, flee: false, goal: 'mid', dx: 0, dy: 0, steerT: 0, stuckT: 0, sx: home.x, sy: home.y, jig: 0, ja: 0 }
@@ -116,8 +126,17 @@ class Sim {
     if (this.mode === 'ball') this.setupBall(); else if (this.mode === 'zone') this.setupZone(); else if (this.mode === 'solo') this.setupSolo();
   }
 
-  // 最後一攤大家都比較耐打，貼身坦克例外，不然他太吃香
-  bulk(h) { return this.mode !== 'solo' ? 1 : h.range < 3 ? 1 : 1.35; }
+  bulk(h) { return (BULK[this.mode] || {})[h.atk.kind] || (this.mode === 'solo' ? 1.35 : 1); }
+
+  // 蒸籠全開：在空地上多冒幾團蒸氣，上下對稱，避開出生點、代幣機、湯鍋和圈圈
+  addSteam(n) {
+    const seats = this.map.starts.length ? this.map.starts : this.map.seats || this.rule.seats, m = this.mode, near = (x, y, L, r) => L.some(([a, b]) => hyp(x - a, y - b) < r);
+    const ok = (x, y) => x >= 0 && x < W && y >= H / 2 - .5 && y < H && this.grid[y * W + x] === T.FLOOR && !near(x + .5, y + .5, seats, m === 'solo' ? 1.4 : 2) && !(m === 'token' || m === 'ball' ? near(x + .5, y + .5, [[W / 2, H / 2]], 2.6) : near(x + .5, y + .5, (this.map.spots || []).map(s => [s[0], s[1]]), 3)) && !(m === 'ball' && near(x + .5, y + .5, [[W / 2, H]], 3.4));
+    for (let i = 0, tries = 0; i < n && tries < 200; tries++) {
+      const x = this.rnd() * W | 0, y = (H / 2 | 0) + (this.rnd() * (H / 2 + .5) | 0); if (!ok(x, y)) continue; i++;
+      for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (ok(x + a, y + b)) { const j = (y + b) * W + x + a; this.grid[j] = this.grid[W * H - 1 - j] = T.STEAM; }
+    }
+  }
 
   // ---------- 地圖查詢 ----------
   at(x, y) { return x < 0 || y < 0 || x >= W || y >= H ? T.CART : this.grid[(y | 0) * W + (x | 0)]; }
@@ -171,7 +190,7 @@ class Sim {
     u.shield = Math.max(0, u.shield - dt); u.slow = Math.max(0, u.slow - dt); u.stun = Math.max(0, u.stun - dt);
     u.reveal = Math.max(0, u.reveal - dt); u.cool = Math.max(0, u.cool - dt); u.faceLock = Math.max(0, u.faceLock - dt);
     u.calm += dt; if (u.armor > 0 && (u.armorT -= dt) <= 0) u.armor = 0;
-    if (u.ammo < 3) u.ammo = Math.min(3, u.ammo + dt / u.h.reload);
+    if (u.ammo < 3) u.ammo = Math.min(3, u.ammo + dt / u.load);
     if (u.super < 1) this.charge(u, dt * (this.mode === 'drill' && u.human ? .16 : .01));
     // 三秒沒打架就開始回血
     if (u.calm > 3 && u.hp < u.max) {
@@ -246,7 +265,7 @@ class Sim {
     u.super = 0; u.face = ang; u.faceLock = .4; u.reveal = 1.4; u.calm = 0; u.shield = 0; u.cool = .3;
     this.events.push({ t: 'super', u: u.id, kind: s.kind, ang });
     if (s.kind === 'leap') { const p = this.landing(u.x + Math.cos(ang) * clamp(dist, 1, s.range), u.y + Math.sin(ang) * clamp(dist, 1, s.range)), d = hyp(p.x - u.x, p.y - u.y); u.leap = { x0: u.x, y0: u.y, x1: p.x, y1: p.y, t: 0, dur: .38 + d * .045 }; u.push = u.burst = null; }
-    else if (s.kind === 'armor') { for (const p of this.units) if (p.team === u.team && p.alive && hyp(p.x - u.x, p.y - u.y) < s.r) { p.armor = s.armor * (this.safe ? 1.5 : 1); p.armorT = s.keep; this.events.push({ t: 'armor', u: p.id }); } }
+    else if (s.kind === 'armor') { for (const p of this.units) if (p.team === u.team && p.alive && hyp(p.x - u.x, p.y - u.y) < s.r) { p.armor = s.armor * (this.safe ? 1.15 : 1) * this.mod.hp; p.armorT = s.keep; this.events.push({ t: 'armor', u: p.id }); } }
     else if (s.kind === 'dash') u.dash = { ang, left: Math.max(1.5, dist || s.range), hit: new Set() };
     else if (s.kind === 'pot' || s.kind === 'heal') this.throwLob(u, ang, clamp(dist, 0, s.range), s, true);
     else for (let i = 0, n = s.n || 1; i < n; i++) this.addShot(u, ang + (n > 1 ? (i / (n - 1) - .5) * s.spread : 0), s, s.range, 1, true);
@@ -271,7 +290,7 @@ class Sim {
     const l = u.leap, s = u.h.sup; l.t += dt; const q = Math.min(1, l.t / l.dur); u.x = l.x0 + (l.x1 - l.x0) * q; u.y = l.y0 + (l.y1 - l.y0) * q; u.vx = (l.x1 - l.x0) / l.dur; u.vy = (l.y1 - l.y0) / l.dur; u.face = Math.atan2(u.vy, u.vx); u.reveal = 1;
     if (q < 1) return;
     u.leap = null; u.vx = u.vy = 0; this.settle(u, u.x, u.y); this.events.push({ t: 'slam', u: u.id, x: u.x, y: u.y, r: s.r });
-    for (const f of this.units) if (f.team !== u.team && f.alive && !f.leap && hyp(f.x - u.x, f.y - u.y) < s.r + HITBOX * .6) { this.shove(f, Math.atan2(f.y - u.y, f.x - u.x), 7); this.hurt(f, s.dmg * this.power(u), u, 'slam', true); }
+    for (const f of this.units) if (f.team !== u.team && f.alive && !f.leap && hyp(f.x - u.x, f.y - u.y) < s.r + this.box * .6) { this.shove(f, Math.atan2(f.y - u.y, f.x - u.x), 7); this.hurt(f, s.dmg * this.power(u), u, 'slam', true); }
     this.blast(u.x, u.y, s.r, s.dmg * this.power(u), u);
   }
   addShot(u, ang, k, range, mul, isSuper) {
@@ -279,7 +298,7 @@ class Sim {
       id: this.uid++, kind: k.kind, team: u.team, by: u.id, x: u.x + Math.cos(ang) * .2, y: u.y + Math.sin(ang) * .2, ang,
       vx: Math.cos(ang) * k.spd * mul, vy: Math.sin(ang) * k.spd * mul, spd: k.spd * mul, r: k.r, left: range, range,
       dmg: k.dmg * this.power(u), far: (k.far || 0) * this.power(u), slow: k.slow || 0, isSuper, age: 0,
-      pierce: !!k.pierce || k.kind === 'bigpearl' || k.kind === 'lance', smash: k.kind === 'bigpearl', bounce: k.bounce || 0, pop: k.pop || null, hit: null
+      pierce: !!k.pierce || k.kind === 'bigpearl' || k.kind === 'lance', smash: k.kind === 'bigpearl', bounce: (k.bounce || 0) + (k.kind === 'fist' ? 0 : this.mod.bounce), pop: k.pop || null, hit: null
     };
     s.px = s.x; s.py = s.y; this.shots.push(s); return s;
   }
@@ -302,14 +321,14 @@ class Sim {
         else if (t === T.BOX) { this.hitBox((s.y | 0) * W + (s.x | 0), s.smash ? 1e9 : s.dmg, this.units[s.by]); if (!s.smash) { dead = true; why = 'wall'; } }
         else if (s.bounce > 0) {       // 撞牆反彈：看是撞到左右邊還是上下邊
           const bx = stopsShot(this.at(s.x, s.py)), by = stopsShot(this.at(s.px, s.y)); if (bx || !by) s.vx *= -1; if (by || !bx) s.vy *= -1;
-          s.bounce--; s.x = s.px; s.y = s.py; s.ang = Math.atan2(s.vy, s.vx); s.age = 0; this.events.push({ t: 'ping', x: s.x, y: s.y });
+          s.bounce--; if (this.mod.bounce) s.left += 1.4; s.x = s.px; s.y = s.py; s.ang = Math.atan2(s.vy, s.vx); s.age = 0; this.events.push({ t: 'ping', x: s.x, y: s.y });
         }
         else { dead = true; why = 'wall'; }
       }
       if (!dead && s.smash) for (const [ox, oy] of [[.45, 0], [-.45, 0], [0, .45], [0, -.45]]) if (this.at(s.x + ox, s.y + oy) === T.CRATE) this.smash(s.x + ox | 0, s.y + oy | 0);
       if (!dead && this.phase === 'play') for (const f of this.units) {
         if (f.team === s.team || !f.alive || f.leap || (s.hit && s.hit.has(f.id))) continue;
-        const dx = f.x - s.x, dy = f.y - s.y, rr = s.r + HITBOX;
+        const dx = f.x - s.x, dy = f.y - s.y, rr = s.r + this.box;
         if (dx * dx + dy * dy > rr * rr) continue;
         const by = this.units[s.by];
         const dmg = s.dmg + s.far * (1 - s.left / s.range);
@@ -333,7 +352,7 @@ class Sim {
       this.events.push({ t: 'land', id: l.id, kind: l.kind, x: l.x1, y: l.y1, r: k.r, team: l.team });
       if (k.dmg) for (const f of this.units) {
         if (f.team === l.team || !f.alive || f.leap) continue;
-        if (hyp(f.x - l.x1, f.y - l.y1) < k.r + HITBOX * .6) this.hurt(f, k.dmg * this.power(by), by, l.kind, l.isSuper);
+        if (hyp(f.x - l.x1, f.y - l.y1) < k.r + this.box * .6) this.hurt(f, k.dmg * this.power(by), by, l.kind, l.isSuper);
       }
       if (k.dmg) this.blast(l.x1, l.y1, k.r, k.dmg * this.power(by), by);
       if (k.kind === 'pot') for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) if (this.at(l.x1 + x, l.y1 + y) === T.CRATE) this.smash(l.x1 + x | 0, l.y1 + y | 0);
@@ -348,7 +367,7 @@ class Sim {
       const pulse = z.tick <= 0; if (pulse) z.tick += .5;
       for (const f of this.units) {
         if (!f.alive || f.leap || hyp(f.x - z.x, f.y - z.y) > z.r + .15) continue;
-        if (z.heal) { if (f.team === z.team && pulse && f.hp < f.max) this.heal(f, z.heal * .5, this.units[z.by]); }
+        if (z.heal) { if (f.team === z.team && pulse && f.hp < f.max) this.heal(f, z.heal * (this.safe ? .28 : .5) * this.mod.hp, this.units[z.by]); }
         else if (f.team !== z.team) { if (z.slow) f.slow = Math.max(f.slow, .25); if (pulse) this.hurt(f, z.dmg, this.units[z.by], 'gas', z.isSuper); }
       }
     }
@@ -362,11 +381,11 @@ class Sim {
   }
   shove(u, ang, v) { if (this.holds(u)) this.dropBall(u, ang, 4); if (!u.dash && !u.leap) u.push = { vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, t: .28 }; }
 
-  charge(u, k) { const was = u.super; u.super = Math.min(1, u.super + k); if (was < 1 && u.super >= 1) this.events.push({ t: 'ready', u: u.id }); }
+  charge(u, k) { const was = u.super; u.super = Math.min(1, u.super + k * this.mod.charge); if (was < 1 && u.super >= 1) this.events.push({ t: 'ready', u: u.id }); }
   hurt(u, dmg, by, kind, isSuper) {
     if (!u.alive || u.shield > 0 || u.leap || this.phase !== 'play' || this.restart > 0) return;
     if (u.dash) dmg *= .4;
-    dmg *= this.rule.dmg;
+    dmg *= this.rule.dmg * (by ? this.mod.dmg : 1);
     dmg = Math.round(dmg);
     if (u.armor > 0 && kind !== 'smoke') {        // 棉花糖護盾先擋
       const a = Math.min(u.armor, dmg); u.armor -= a; dmg -= a; if (by) { by.stats.dmg += a; this.charge(by, a / by.h.need * (isSuper ? .35 : 1)); } this.events.push({ t: 'block', u: u.id, by: by ? by.id : -1, n: a, x: u.x, y: u.y, out: u.armor <= 0 }); u.calm = 0; u.reveal = Math.max(u.reveal, .9); if (dmg <= 0) return;
@@ -445,7 +464,7 @@ class Sim {
       if (d.left <= 0) { u.dash = null; this.events.push({ t: 'dashEnd', u: u.id, x: u.x, y: u.y }); }
       return;
     }
-    const sp = u.h.speed * (u.slow > 0 ? .62 : 1) * (this.holds(u) ? (u.h.range < 3 ? .76 : .9) : 1), k = 1 - Math.exp(-20 * dt);
+    const sp = u.run * (u.slow > 0 ? .62 : 1) * (this.holds(u) ? (u.h.range < 3 ? .7 : u.h.range > 8 ? .98 : .9) : 1), k = 1 - Math.exp(-20 * dt);
     u.vx += (u.mx * sp - u.vx) * k; u.vy += (u.my * sp - u.vy) * k;
     vx = u.vx; vy = u.vy;
     if (u.push) { const p = u.push; vx += p.vx; vy += p.vy; p.vx *= Math.exp(-9 * dt); p.vy *= Math.exp(-9 * dt); if ((p.t -= dt) <= 0) u.push = null; }

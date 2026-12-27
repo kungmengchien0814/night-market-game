@@ -1,10 +1,10 @@
 
 // ============================================================
-// 16. 音效與配樂：全部用程式即時合成，不需要音檔
+// 17. 音效與配樂：全部用程式即時合成，不需要音檔
 // ============================================================
 const VOL = { sfx: 3.4, music: .48 };                 // 兩條音軌的音量
 class Sound {
-  constructor() { this.sfxOn = true; this.musicOn = true; this.speed = 1; this.step = 0; this.last = {}; Object.assign(this, Sound.SONG.token); this.scale = [0, 2, 4, 7, 9]; }
+  constructor() { this.sfxOn = true; this.musicOn = true; this.vol = [1, 1]; this.speed = 1; this.step = 0; this.last = {}; Object.assign(this, Sound.SONG.token); this.scale = [0, 2, 4, 7, 9]; }
   // 瀏覽器規定要先點一下畫面才能出聲
   unlock() {
     if (!this.ctx) {
@@ -16,12 +16,16 @@ class Sound {
   build(c) {
     this.ctx = c; const out = this.out = c.createDynamicsCompressor(); out.threshold.value = -13; out.knee.value = 8; out.ratio.value = 9; out.attack.value = .002; out.release.value = .16;
     const master = c.createGain(); master.gain.value = .95; out.connect(master); master.connect(c.destination);
-    this.fx = c.createGain(); this.fx.gain.value = this.sfxOn ? VOL.sfx : 0; this.fx.connect(out);
-    this.mus = c.createGain(); this.mus.gain.value = this.musicOn ? VOL.music : 0; this.mus.connect(out);
+    this.fx = c.createGain(); this.fx.gain.value = this.level(0); this.fx.connect(out);
+    this.mus = c.createGain(); this.mus.gain.value = this.level(1); this.mus.connect(out);
     const n = c.createBuffer(1, c.sampleRate, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.noiseBuf = n;
   }
-  setSfx(on) { this.sfxOn = on; if (this.ctx) this.fx.gain.setTargetAtTime(on ? VOL.sfx : 0, this.ctx.currentTime, .03); }
-  setMusic(on) { this.musicOn = on; if (this.ctx) this.mus.gain.setTargetAtTime(on ? VOL.music : 0, this.ctx.currentTime, .08); }
+  // 音量用平方換算，拉桿拉到一半聽起來才像一半
+  level(i) { return (i ? this.musicOn : this.sfxOn) ? this.vol[i] ** 2 * (i ? VOL.music : VOL.sfx) : 0; }
+  apply() { if (!this.ctx) return; const t = this.ctx.currentTime; this.fx.gain.setTargetAtTime(this.level(0), t, .03); this.mus.gain.setTargetAtTime(this.level(1), t, .06); }
+  setSfx(on) { this.sfxOn = on; if (on && !this.vol[0]) this.vol[0] = 1; this.apply(); }
+  setMusic(on) { this.musicOn = on; if (on && !this.vol[1]) this.vol[1] = 1; this.apply(); }
+  setVol(i, v) { this.vol[i] = v; if (i) this.musicOn = v > 0; else this.sfxOn = v > 0; this.apply(); }
 
   // f 起始頻率 → f2 結束頻率；a 秒數；v 音量；at 延遲
   tone(bus, f, f2, a, { type = 'sine', v = .3, at = 0, pan = 0, up = .004, t0 } = {}) {
@@ -67,6 +71,7 @@ class Sound {
       kick() { T(210, 62, .13, { v: .55 }); N(.05, { type: 'bandpass', f: 1800, f2: 700, v: .3 }); }, bump() { T(300, 150, .07, { type: 'triangle', v: .3 }); },
       whistle() { for (const [at, a] of [[0, .12], [.17, .34]]) { T(2350, 2300, a, { type: 'square', v: .06, at }); T(2480, 2430, a, { type: 'triangle', v: .1, at }); } },
       splash() { N(.55, { type: 'bandpass', f: 1100, f2: 380, q: .6, v: .6 }); T(120, 40, .35, { v: .5 }); [0, .08, .17].forEach((at, i) => T(520 + i * 160, 900 + i * 200, .08, { v: .16, at: at + .12 })); },
+      clap() { for (let i = 0; i < 18; i++) { const q = Math.random(); N(.03 + q * .015, { type: 'bandpass', f: 1200 + Math.random() * 1500, q: 1.1, v: .13 + q * .1, at: .08 + Math.random() ** 1.3 * .85 }); } },      // 客人拍手
       cheer() { N(1.3, { type: 'bandpass', f: 1200, f2: 1700, q: .5, v: .22, at: .1 }); [523, 659, 784, 1047, 1319].forEach((f, i) => T(f, f, .22, { type: 'square', v: .09, at: .12 + i * .09 })); }, aww() { N(.8, { type: 'bandpass', f: 700, f2: 380, q: .7, v: .2, at: .1 }); T(392, 262, .5, { type: 'triangle', v: .2, at: .12 }); },
       go() { [523, 659, 784, 1047].forEach(f => T(f, f, .38, { type: 'square', v: .075 })); N(.25, { type: 'highpass', f: 3500, v: .15 }); },
       bounce() { T(300, 560, .09, { v: .34 }); T(600, 300, .08, { type: 'triangle', v: .16, at: .05 }); },

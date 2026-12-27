@@ -1,6 +1,6 @@
 
 // ============================================================
-// 11. 夜市場景：籃子、餐車、蒸氣、四周的攤位
+// 12. 夜市場景：籃子、餐車、蒸氣、四周的攤位
 // ============================================================
 const SIGNS = [
   ['珍珠奶茶', '#fff3d6', '#8a4b2a'], ['糖葫蘆', '#fff3d6', '#d9362b'], ['臭豆腐', '#d9362b', '#ffe066'], ['大腸包小腸', '#ffd23f', '#b3261e'],
@@ -97,6 +97,9 @@ function diningSet(k, x, z) {
 
 const _bk = new THREE.Color(), softDot = (() => { let t; return () => { if (t) return t; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,225,140,.85)'); r.addColorStop(.35, 'rgba(255,190,90,.28)'); r.addColorStop(1, 'rgba(255,170,60,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return t = new THREE.CanvasTexture(c); }; })();
 
+// 蒸氣的顏色和描邊：跟著地板走，不要比角色還搶眼
+const STEAM_TONE = { terrazzo: ['#b3d6cd', '#3f7f7b'], turf: ['#bcd9b0', '#417a50'], tile: ['#efe5cd', '#97845c'], asphalt: ['#adb9d8', '#4a5784'] };
+
 // 招牌：二十塊畫在同一張圖上，每個攤位貼其中一塊
 const Signs = {
   init() { const c = this.canvas = document.createElement('canvas'); c.width = 2048; c.height = 800; this.tex = new THREE.CanvasTexture(c); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 4; this.mat = new THREE.MeshBasicMaterial({ map: this.tex, side: THREE.DoubleSide }); this.draw(); },
@@ -128,7 +131,7 @@ class World {
     scene.add(new THREE.HemisphereLight('#e2f4ff', '#c49a86', 1.75));
     const sun = this.sun = new THREE.DirectionalLight('#fff0d2', 2.1); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536); sun.shadow.bias = -.0006; sun.shadow.normalBias = .02;
     Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 15, bottom: -15, near: 1, far: 50 }); scene.add(sun, sun.target);
-    this.machine = machineKit().mesh(toonMat()); scene.add(this.machine); this.machineHop = 0;
+    this.machine = machineKit().mesh(toonMat()); scene.add(this.machine); this.machineHop = 0; this.crowd = new Crowd(scene); this.stalls = {};
     const plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); this.smoke = Array.from({ length: 4 }, () => { const m = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ color: '#41343f', transparent: true, opacity: .56, depthWrite: false })); m.renderOrder = 1; m.visible = false; scene.add(m); return m; });
   }
 
@@ -136,13 +139,15 @@ class World {
   load(map, grid) {
     this.map = map; this.floor.material.map?.dispose(); this.floor.material.map = paintFloor(map); this.floor.material.needsUpdate = true; this.floor.scale.set(W, H, 1);
     const key = W + 'x' + H; for (const k in this.rings) this.rings[k].visible = false; (this.rings[key] ||= this.buildRing()).visible = true;
-    this.buildWalls(grid); this.machine.visible = map.mode === 'token'; this.machine.scale.setScalar(1);
+    this.crowd.seat(map, this.stalls[key], this.tables()); this.buildWalls(grid); this.machine.visible = map.mode === 'token'; this.machine.scale.setScalar(1);
     if (map.mode === 'ball' && !this.goals) this.buildGoals(); if (this.goals) this.goals.visible = map.mode === 'ball'; if (this.midTable) this.midTable.visible = map.mode !== 'ball' && W < 20;
     for (const m of this.letters) { this.scene.remove(m); m.tex.dispose(); m.geometry.dispose(); m.material.dispose(); }
     this.letters = map.mode === 'drill' ? [this.letter('試吃區', W / 2, 24.9, 1.55, '#fff3d6', .55)] : (map.spots || []).map(([x, y, r]) => this.letter('攤', x, y + .05, r * 1.15, '#2a2f3d', .72));
     for (const s of this.spots) { this.scene.remove(s.disc, s.ring); s.disc.material.dispose(); s.ring.material.dispose(); } this.spots = (map.spots || []).map(([x, y, r]) => { const mk = (g, o) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#fff0b0', transparent: true, opacity: o, depthWrite: false })); m.position.set(wx(x), .035, wz(y)); m.scale.set(r, 1, r); m.renderOrder = 1; this.scene.add(m); return m; }; return { disc: mk(World.dg ||= new THREE.CircleGeometry(1, 44).rotateX(-Math.PI / 2), .12), ring: mk(World.rg ||= new THREE.RingGeometry(.93, 1.02, 56).rotateX(-Math.PI / 2), .9) }; });
     for (const m of this.smoke) m.visible = false;
   }
+  // 下方座位區的圓桌：[x, z, 是不是中間那桌]
+  tables() { return (W < 20 ? [-6.2, -.4, 5.6] : [-10, -3.6, 3.4, 9.8]).map(x => [x, H / 2 + 2.5, x === -.4]); }
   buildRing() {        // 分成一段一段，鏡頭沒照到的就不用畫
     const parts = {}, part = (side, z, x = 0) => (parts[side + (side === 'T' || side === 'B' ? x < 0 ? 0 : 1 : Math.floor((z / H + .5) * 2.999))] ||= new Kit()), g = new THREE.Group(), at = [];
     let i = 0; const add = (k, x, z, ry) => { stall(k, x, z, ry, i); at.push([x, z, ry, i * 7 % 20]); i++; }, n = Math.ceil(W / 3.5), m = Math.floor((H - 2.5) / 3.65) + 1;
@@ -150,10 +155,10 @@ class World {
     for (let a = 0; a < m; a++) { const z = -H / 2 + 2.5 + a * 3.65; add(part('L', z), -W / 2 - 1.7, z, Math.PI / 2); add(part('R', z), W / 2 + 1.7, z, -Math.PI / 2); }
     for (let a = 0; a <= W; a++) { const x = a - W / 2; curb(part('T', 0, x), x, -H / 2 - .16, 1, .3, a); curb(part('B', 0, x), x, H / 2 + .16, 1, .3, a); }
     for (let a = 0; a < H; a++) { const z = a - H / 2 + .5; curb(part('L', z), -W / 2 - .16, z, .3, 1, a); curb(part('R', z), W / 2 + .16, z, .3, 1, a); }
-    for (const x of W < 20 ? [-6.2, 5.6] : [-10, -3.6, 3.4, 9.8]) diningSet(part('B', 0, x), x, H / 2 + 2.5);      // 下方：座位區
+    for (const [x, z, mid] of this.tables()) if (!mid) diningSet(part('B', 0, x), x, z);
     if (W < 20 && !this.midTable) { const mid = new Kit(); diningSet(mid, -.4, H / 2 + 2.5); this.midTable = mid.mesh(toonMat(), INK_WALL); this.midTable.castShadow = false; this.scene.add(this.midTable); }
     const mat = toonMat(); for (const k of Object.values(parts)) { const q = k.mesh(mat, INK_WALL); q.castShadow = false; g.add(q); }
-    g.add(Signs.mesh(at), bulbs(at)); this.scene.add(g); return g;
+    g.add(Signs.mesh(at), bulbs(at)); this.scene.add(g); this.stalls[W + 'x' + H] = at; return g;
   }
   buildGoals() {
     this.goals = new THREE.Group(); this.scene.add(this.goals);
@@ -205,7 +210,7 @@ class World {
       while (st.length) { const j = st.pop(), x = j % W, y = j / W | 0; tiles.push(j); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = x + dx, b = y + dy, m = b * W + a; if (a >= 0 && b >= 0 && a < W && b < H && grid[m] === T.STEAM && this.steamOf[m] < 0) { this.steamOf[m] = n; st.push(m); } } }
       const puffs = [];
       for (const j of tiles) for (let p = 0; p < 4; p++) puffs.push({ x: wx(j % W + .25 + (p % 2) * .5 + (R() - .5) * .2), z: wz((j / W | 0) + .25 + (p >> 1) * .5 + (R() - .5) * .2), y: .3 + R() * .42, s: .78 + R() * .42, f: R() * 6 });
-      const mat = toonMat({ color: '#f7fbf6', transparent: true }), ink = inkMat(.03, '#7eb5b0'); ink.transparent = true;
+      const [tone, edge] = STEAM_TONE[this.map.floor], mat = toonMat({ color: tone, transparent: true }), ink = inkMat(.03, edge); ink.transparent = true;
       const mesh = new THREE.InstancedMesh(World.puffGeo, mat, puffs.length), o = new THREE.InstancedMesh(World.puffGeo, ink, puffs.length);
       o.instanceMatrix = mesh.instanceMatrix; mesh.add(o); mesh.frustumCulled = o.frustumCulled = false; mesh.castShadow = false; mesh.renderOrder = 3; o.renderOrder = 2; this.scene.add(mesh);
       const xs = puffs.map(p => p.x), zs = puffs.map(p => p.z); this.steam.push({ mesh, ink, mat, puffs, open: 0, want: 0, box: [Math.min(...xs) - .7 + W / 2, Math.max(...xs) + .7 + W / 2, Math.min(...zs) - 1.2 + H / 2, Math.max(...zs) + 1.2 + H / 2] });
@@ -213,7 +218,7 @@ class World {
   }
 
   update(dt, focus, view) {
-    this.t += dt; const q = World.m4 ||= new THREE.Matrix4(); this.cull(view);
+    this.t += dt; const q = World.m4 ||= new THREE.Matrix4(); this.cull(view); this.crowd.update(dt, view);
     for (const s of this.steam) {
       s.mesh.visible = s.box[1] > view.l && s.box[0] < view.r && s.box[3] > view.t && s.box[2] < view.b; if (!s.mesh.visible) continue;
       s.open += (s.want - s.open) * (1 - Math.exp(-10 * dt)); s.mat.opacity = 1 - s.open * .68; s.ink.opacity = 1 - s.open * .85; s.mat.depthWrite = s.ink.depthWrite = s.open < .1;

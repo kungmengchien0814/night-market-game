@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>夜市搶攤</title>
-<meta name="description" content="台灣夜市主題的對戰小遊戲：8 個小吃角色、4 種模式、12 張地圖，還有排位賽，手機和電腦都能玩。">
+<meta name="description" content="台灣夜市主題的對戰小遊戲：8 個小吃角色、4 種模式、12 張地圖，還有排位賽和每天換規則的今日特餐，手機、平板和電腦都能玩。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="夜市搶攤">
-<meta property="og:description" content="台灣夜市主題的對戰小遊戲：8 個小吃角色、4 種模式、12 張地圖，還有排位賽。">
+<meta property="og:description" content="台灣夜市主題的對戰小遊戲：8 個小吃角色、4 種模式、12 張地圖，還有排位賽和每天換規則的今日特餐。">
 <meta property="og:url" content="https://kungmengchien.uk/night-market-game/">
 <meta property="og:image" content="https://kungmengchien.uk/night-market-game/cover.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -36,38 +36,43 @@
   <!-- 對戰介面 -->
   <div id="hud" hidden>
     <div id="ouch"></div><div id="low" hidden></div>
-    <div id="score">
-      <div class="side t0" id="s0"><small>我方</small><b>0</b><p><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><s></s></p></div>
-      <div id="clock">3:00</div>
-      <div class="side t1" id="s1"><b>0</b><small>敵方</small><p><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><s></s></p></div>
+    <div id="top">
+      <div id="score">
+        <div class="side t0" id="s0"><small>我方</small><b>0</b><p><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><s></s></p></div>
+        <div id="clock"><b>3:00</b></div>
+        <div class="side t1" id="s1"><b>0</b><small>敵方</small><p><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><s></s></p></div>
+      </div>
+      <div id="count" hidden></div>
     </div>
     <button id="pause" aria-label="暫停"><svg viewBox="0 0 20 20"><rect x="3" y="2" width="5" height="16" rx="1.5"/><rect x="12" y="2" width="5" height="16" rx="1.5"/></svg><span>離開</span></button>
     <div id="coach" hidden><div role="status"><b></b><small></small><i></i></div><div id="line" role="radiogroup" aria-label="換角色"></div><button id="fight">去開戰</button></div>
     <canvas id="mini" width="100" height="140" hidden></canvas>
-    <div id="count" hidden><b>15</b><span></span></div>
+    <div id="feed" aria-hidden="true"></div>
     <div id="toast" role="status"></div>
     <div id="arrow" hidden><svg viewBox="0 0 40 40"><path d="M36 20 14 7v26z"/></svg><b></b></div>
-    <div id="dead" hidden><span></span><b>3</b></div>
+    <div id="dead" hidden><i><b>3</b></i><div><span></span><small></small></div></div>
+    <div id="vs" hidden><div class="t1"></div><div class="t0"></div></div>
     <div id="big"></div><div id="combo"></div>
     <div class="stick" id="stickL"><i></i></div>
     <div class="stick" id="stickR"><i><svg viewBox="0 0 30 30" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="15" cy="15" r="8"/><path d="M15 2v7M15 21v7M2 15h7M21 15h7"/></svg><svg class="foot" viewBox="0 0 30 30"><circle cx="18.5" cy="11.5" r="8" fill="#d2a78d" stroke="#1c2230" stroke-width="2.6"/><path d="M3 26l6-6M3 18l4-4M11 27l4-4" stroke="#1c2230" stroke-width="2.8" stroke-linecap="round"/></svg></i></div>
     <div class="stick" id="stickS"><i><svg viewBox="0 0 30 30" fill="#1c2230"><path d="M17 2 6 17h7l-2 11 13-17h-8z"/></svg></i></div>
-    <div id="tips"><span class="l">拖曳移動</span><span class="r">點一下自動瞄準，拖曳可以自己瞄</span><span class="k">WASD 移動，左鍵攻擊，空白鍵放大招</span></div>
+    <div id="tips"><span class="l">拖曳移動</span><span class="r">點一下自動瞄準，拖曳可以自己瞄</span><span class="k">WASD 移動，左鍵攻擊，空白鍵放大招</span><span class="g">左搖桿移動，右搖桿瞄準，RT 攻擊，LT 大招</span></div>
   </div>
 
   <!-- 選單：招牌＋點菜單 -->
   <div id="menu">
     <div id="board"><h1>夜市搶攤</h1><p id="sub">4 種模式・12 張地圖</p></div>
     <div class="side-btns">
+      <button class="ico" id="set" aria-label="設定"><svg viewBox="0 0 24 24"><path d="M4 7h7M17 7h3M4 17h3M13 17h7"/><circle cx="14" cy="7" r="3" fill="#ffd23f"/><circle cx="10" cy="17" r="3" fill="#ffd23f"/></svg></button>
+      <button class="ico" id="book" aria-label="帳本"><svg viewBox="0 0 24 24"><path d="M5 3.5h12a2 2 0 0 1 2 2v15H7a2 2 0 0 1-2-2z" fill="#d9362b"/><path d="M9 8.5h6M9 12.5h6M9 16.5h3.5"/></svg></button>
       <button class="ico" id="how" aria-label="怎麼玩">?</button>
-      <button class="ico" data-toggle="sfx" aria-label="音效"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5z" fill="#fff6e0"/><path class="o" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="x" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
-      <button class="ico" data-toggle="music" aria-label="音樂"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5" fill="#fff6e0"/><circle cx="16.5" cy="15" r="2.5" fill="#fff6e0"/><path class="x" d="M3 3l18 18"/></svg></button>
     </div>
     <div id="taste"><p></p><div role="radiogroup" aria-label="口味"></div></div>
     <div id="order">
     <div id="tabs" role="tablist" aria-label="玩法">
       <button role="tab" data-id="free"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2230" stroke-linecap="round"><path d="M4.5 3.5 20 20M19.5 3.5 4 20" stroke-width="5.4"/><path d="M4.5 3.5 20 20" stroke="#ffd23f" stroke-width="2.4"/><path d="M19.5 3.5 4 20" stroke="#e23b2e" stroke-width="2.4"/></svg>自由對戰</button>
       <button role="tab" data-id="rank"><svg viewBox="0 0 24 24" stroke="#1c2230" stroke-width="2" stroke-linejoin="round"><path d="M12 1.5v3M12 20v3" stroke-linecap="round"/><ellipse cx="12" cy="12.3" rx="9" ry="7.3" fill="#e23b2e"/><path d="M12 5v14.6M7.8 5.8c-2 4-2 9 0 13M16.2 5.8c2 4 2 9 0 13" fill="none" stroke-width="1.3"/><path d="M8 4.5h8M8 20h8" stroke-width="2.8" stroke="#1c2230"/></svg>排位賽</button>
+      <button role="tab" data-id="daily"><svg viewBox="0 0 24 24" stroke="#1c2230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3.5v2" stroke-width="3.4"/><path d="M3 17C3 10.5 7 6.5 12 6.5s9 4 9 10.5z" fill="#ffd23f"/><path d="M7 13.5c.6-2 1.8-3.3 3.6-3.9" fill="none" stroke="#fff6e0"/><path d="M1.8 17.2h20.4v2.6H1.8z" fill="#e23b2e"/></svg>今日特餐</button>
     </div>
     <div id="slip" class="sheet">
       <div id="heroes" role="radiogroup" aria-label="選角色"></div>
@@ -77,6 +82,7 @@
       <p class="move"><em>大招</em><span id="sup"></span></p>
       <div id="free">
         <button id="place" aria-haspopup="dialog"><canvas></canvas><span><b></b><small></small></span><em>換場地</em></button>
+        <div id="dish" hidden><i></i><span><b></b><small></small><small></small></span><em></em></div>
         <div class="heat"><span>難度</span><div id="levels" role="radiogroup" aria-label="難度">
           <button role="radio" data-id="easy"><svg viewBox="0 0 11 24"><path id="chili" d="M5.5 6C9 6 10.5 8 10.3 11 10 17 6 21.5 1.5 23.5 3 19.5 1 16.5.7 12.5.4 8.5 2.5 6 5.5 6zM4.7 5.2C4.6 3 5.6 1.3 7.5.5l1 1.4C7.3 2.5 6.7 3.6 6.7 5.2z"/></svg>小辣</button>
           <button role="radio" data-id="normal"><svg viewBox="0 0 22 24"><use href="#chili"/><use href="#chili" x="11"/></svg>中辣</button>
@@ -105,7 +111,7 @@
   </div></div>
 
   <div class="mask" id="howBox" hidden><div class="sheet" role="dialog" aria-label="怎麼玩">
-    <h2>怎麼玩</h2>
+    <h2>怎麼玩</h2><button class="shut" data-shut aria-label="關閉"><svg viewBox="0 0 20 20"><path d="M4 4l12 12M16 4 4 16"/></svg></button>
     <ol>
       <li>打中敵人會累積大招，集滿就按黃色按鈕放出來。</li>
       <li>躲進白色蒸氣，敵人就看不到你；一出手就會曝光。</li>
@@ -113,22 +119,43 @@
       <li>塑膠籃擋得住子彈，有些大招撞得破；餐車打不破。</li>
       <li>每局打完會蓋集點卡，集到 5、12、20 點解鎖新口味，強度一樣。</li>
       <li>排位賽自動抽模式和地圖，段位越高電腦越強，中途離開算輸。</li>
+      <li>今日特餐每天換一種特別規則，當天第一次贏多蓋 3 點。</li>
     </ol>
-    <p><b>手機</b>：左邊拖曳移動。右邊點一下自動瞄準，拖曳再放開可以自己瞄，拖回中心就取消。</p>
-    <p><b>電腦</b>：WASD 移動，滑鼠左鍵攻擊，空白鍵或右鍵放大招，P 暫停。</p>
-    <p id="pin" hidden><b>想全螢幕玩</b>：在瀏覽器的「分享」選單按「加入主畫面」，從主畫面打開就是全螢幕，沒網路也能玩。iPhone 和 iPad 會把兩邊的紀錄分開存，段位和集點會從頭算。</p>
+    <p class="by-touch"><b>操作</b>：左邊拖曳移動。右邊點一下自動瞄準，拖曳再放開可以自己瞄，拖回中心就取消。</p>
+    <p class="by-mouse"><b>操作</b>：WASD 移動，滑鼠左鍵攻擊，空白鍵或右鍵放大招，P 暫停。</p>
+    <p><b>手把</b>：左搖桿移動，右搖桿瞄準，RT 攻擊，LT 放大招，選單也能選。</p>
+    <p id="pin" hidden><b>想全螢幕玩</b>：在瀏覽器按「分享」→「加入主畫面」，沒網路也能玩。iPhone 和 iPad 的紀錄會和瀏覽器分開存，用帳本的「把紀錄搬到別台」帶過去。</p>
     <button class="go" id="howOk">知道了</button>
+  </div></div>
+
+  <div class="mask" id="setBox" hidden><div class="sheet" role="dialog" aria-label="設定">
+    <h2>設定</h2><button class="shut" data-shut aria-label="關閉"><svg viewBox="0 0 20 20"><path d="M4 4l12 12M16 4 4 16"/></svg></button>
+    <label class="bar"><span>音效</span><input type="range" id="volS" min="0" max="100" step="5"></label>
+    <label class="bar"><span>音樂</span><input type="range" id="volM" min="0" max="100" step="5"></label>
+    <div class="pick"><span>畫面震動</span><div data-set="shake"><button data-v="1">開</button><button data-v="0">關</button></div></div>
+    <div class="pick"><span>搖桿大小</span><div data-set="stick"><button data-v="s">小</button><button data-v="m">中</button><button data-v="l">大</button></div></div>
+    <div class="pick"><span>移動用</span><div data-set="hand"><button data-v="l">左手</button><button data-v="r">右手</button></div></div>
+    <div class="pick"><span>畫質</span><div data-set="gfx"><button data-v="auto">自動</button><button data-v="high">最清楚</button><button data-v="low">省電</button></div></div>
+    <button class="go" id="setOk">好了</button>
+  </div></div>
+
+  <div class="mask" id="bookBox" hidden><div class="sheet" role="dialog" aria-label="帳本">
+    <h2>帳本</h2><button class="shut" data-shut aria-label="關閉"><svg viewBox="0 0 20 20"><path d="M4 4l12 12M16 4 4 16"/></svg></button>
+    <div id="sums"></div>
+    <div id="tops"></div>
+    <table id="ledger"></table>
+    <div id="move"><p><b>把紀錄搬到別台</b><span>在這裡按複製，到另一台的帳本貼上，再按帶入。</span></p><textarea id="code" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="把紀錄碼貼在這裡" aria-label="紀錄碼"></textarea><div class="two"><button id="copy">複製我的紀錄</button><button id="paste">帶入</button></div></div>
   </div></div>
 
   <div class="mask" id="pauseBox" hidden><div class="sheet" role="dialog" aria-label="暫停">
     <h2>先休息一下</h2>
-    <div class="opts"><button data-toggle="sfx">音效</button><button data-toggle="music">音樂</button><button data-toggle="shake">震動</button></div>
+    <div class="opts"><button data-toggle="sfx">音效</button><button data-toggle="music">音樂</button><button id="set2"><svg viewBox="0 0 24 24"><path d="M4 7h7M17 7h3M4 17h3M13 17h7"/><circle cx="14" cy="7" r="3"/><circle cx="10" cy="17" r="3"/></svg>設定</button></div>
     <button class="go" id="resume">繼續</button>
     <div class="two"><button id="redo">重新開始</button><button id="quit">回點菜單</button></div>
   </div></div>
 
   <div id="over" class="sheet" hidden><div class="paper" role="dialog" aria-label="結果">
-    <h2 id="overT"></h2><p id="overS"></p>
+    <h2 id="overT"></h2><p id="overS"></p><p id="news" hidden></p>
     <div class="rank" id="rankUp" hidden></div>
     <table id="bill"></table>
     <div id="card"></div>

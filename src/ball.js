@@ -117,7 +117,7 @@ Object.assign(Sim.prototype, {
   // 球等一下會滾到哪裡，u 才追得到
   ballSoon(u) {
     const b = this.ball; if (b.by >= 0 || hyp(b.vx, b.vy) < 1) return b;
-    const q = { x: b.x, y: b.y, vx: b.vx, vy: b.vy, power: b.power }; for (let t = 0; t < 1.6; t += 1 / 20) { if (hyp(q.x - u.x, q.y - u.y) < u.h.speed * t + .6) break; this.roll(q, 1 / 20, false); } return q;
+    const q = { x: b.x, y: b.y, vx: b.vx, vy: b.vy, power: b.power }; for (let t = 0; t < 1.6; t += 1 / 20) { if (hyp(q.x - u.x, q.y - u.y) < u.run * t + .6) break; this.roll(q, 1 / 20, false); } return q;
   },
 
   // 電腦選目標：帶球、追球、守湯鍋、支援、追打帶球的人
@@ -130,7 +130,7 @@ Object.assign(Sim.prototype, {
     // 站最後面的人守湯鍋：擋在球和湯鍋之間，對手靠近了才撲上去
     const behind = pals.filter(p => own * (p.y - u.y) > (p.human ? 1.5 : 0)).length, keeper = !behind, dx = b.x - POT.x, dy = b.y - myY, dl = hyp(dx, dy) || 1;
     for (const f of foes) {
-      const i = tileOf(f.x, f.y); let s = .4 - D[i] * .03 + (1 - f.hp / f.h.hp) * .35 + clamp(power, -1, 1) * .15 + (u.h.range < 3 ? .1 : 0); if (f === held) s += 1 + (danger ? .4 : 0); if (keeper && hyp(f.x - u.x, f.y - u.y) > 3.4) s -= .95; offer('hunt', s, i, f.x, f.y, f);
+      const i = tileOf(f.x, f.y); let s = .4 - D[i] * .03 + (1 - f.hp / f.max) * .35 + clamp(power, -1, 1) * .15 + (u.h.range < 3 ? .1 : 0); if (f === held) s += 1 + (danger ? .4 : 0); if (keeper && hyp(f.x - u.x, f.y - u.y) > 3.4) s -= .95; offer('hunt', s, i, f.x, f.y, f);
     }
     const k = clamp(dl * .4, 1.4, 6) / dl, g = this.nearFloor(POT.x + dx * k, myY + dy * k); offer('guard', (keeper ? .7 : .3) + (danger ? .25 : 0) + (held && held.team !== u.team ? .3 : 0), g, tx(g), ty(g));
     if (held && held.team === u.team) { const i = this.openSpot(u, held, pals, thr); offer('support', .86, i, tx(i), ty(i)); }

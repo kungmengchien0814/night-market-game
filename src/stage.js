@@ -1,6 +1,6 @@
 
 // ============================================================
-// 15. 舞台：攝影機、角色顯示、把遊戲事件變成畫面和聲音
+// 16. 舞台：攝影機、角色顯示、把遊戲事件變成畫面和聲音
 // ============================================================
 const $ = id => document.getElementById(id);
 const BIT_COLOR = { pearl: ['#3b2119', '#dca877'], bigpearl: ['#3b2119', '#6d4634', '#dca877'], skewer: ['#e0302b', '#ff7a5a'], lance: ['#e0302b', '#ff7a5a', '#ffd08a'], fist: ['#fbf6ea', '#e9dcf0'], dash: ['#b63f2b', '#f1dfc2'], tofu: ['#c78336', '#f3dca6'], pot: ['#7a4a2e', '#b7cc4a'], ice: ['#e2f6ff', '#ffb21c'], gas: ['#b7cc4a'], bounce: ['#f0a030', '#ffd07a'], slam: ['#f0a030', '#a57fd8'], kernel: ['#ffd84d', '#ffe682'], cob: ['#ffd84d', '#fff8e4', '#6bb552'], pop: ['#fff8e4', '#fff0c4'], fluff: ['#ffb9d6', '#a9e0ff', '#d9c6ff'], smoke: ['#6d5f6c'] };
@@ -33,9 +33,11 @@ class Stage {
   }
 
   resize(w, h) {
-    this.w = w; this.h = h; const cap = [2, 1.6, 1.3, 1][this.level];
+    this.w = w; this.h = h; const cap = this.gfx === 'high' ? 3 : [2, 1.6, 1.3, 1][this.level];
     this.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap)); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
   }
+  // 設定裡的畫質：自動會看順不順來調，另外兩種就固定不動
+  setGfx(g) { this.gfx = g; const p = this.pace; p.locked = g !== 'auto'; p.trial = null; p.n = p.sum = 0; this.level = g === 'low' ? 2 : 0; if (this.w) this.resize(this.w, this.h); }
   // 畫面太慢就降低解析度。降了卻沒變快（例如低電量模式把畫面鎖在 30 格），就調回清楚的，之後不再動
   watch(ms) {
     const p = this.pace; if (document.hidden || ms > 250 || p.locked) return; if (p.skip > 0) { p.skip--; return; }
@@ -55,7 +57,7 @@ class Stage {
   screen(x, y, z) { _p.set(x, y, z).project(this.cam); return [(_p.x + 1) / 2 * this.w, (1 - _p.y) / 2 * this.h]; }
   // 滑鼠指到地板的哪裡（遊戲座標）
   pointAt(px, py) { _p.set(px / this.w * 2 - 1, 1 - py / this.h * 2, .5).unproject(this.cam); const c = this.cam.position, k = -(c.y - .5) / (_p.y - c.y); return { x: c.x + (_p.x - c.x) * k + W / 2, y: c.z + (_p.z - c.z) * k + H / 2 }; }
-  shake(t) { if (this.shakeOn) this.trauma = Math.min(1, this.trauma + t); }
+  shake(t) { if (!this.shakeOn) return; this.trauma = Math.min(1, this.trauma + t); this.onShake?.(t); }
 
   frame(dt, k, aim) { if (this.sim) this.arena(dt, k, aim); else this.street(dt); }
   // 選單：把角色放在點菜單沒蓋住的地方
@@ -121,8 +123,8 @@ class Stage {
         case 'heal': if (v.shown && (mine || e.n > 150)) { if (mine || u.team === me.team) hud.number(this.screen(wx(e.x), 1.8, wz(e.y)), '+' + e.n, 'heal'); if (mine) sound.play('heal'); } break;
         case 'ko': {
           const x = wx(e.x), z = wz(e.y); this.fx.burst(x, z, bitsOf(u), 22, { v: 4.4, up: 5.5, s: 1.25, life: .9, y: .8 }); this.fx.ring(x, z, '#fff6dc', .3, 2.2, .5); this.fx.ring(x, z, tint(u.team), .2, 1.4, .35, true, .5);
-          const byMe = e.by === me.id; snd('ko', e.x, e.y, 1); if (mine || byMe) { this.shake(.6); hud.freeze(byMe ? .07 : .12); }
-          if (byMe) { hud.number(this.screen(x, 2.1, z), '擊倒！', 'ko'); const c = this.combo; c.n = this.sim.time - c.t < 6 ? c.n + 1 : 1; c.t = this.sim.time; if (c.n > 1 && u.hero !== 'stool') { hud.combo(c.n); sound.play('combo', { p: 1 + Math.min(4, c.n - 2) * .12 }); } else sound.play('kill'); } if (mine) hud.dead(e.by >= 0 ? U[e.by] : null); if (this.sim.safe && !mine) hud.left(u, e.by >= 0 ? U[e.by] : null); hud.score(); break; }
+          const byMe = e.by === me.id; snd('ko', e.x, e.y, 1); this.world.crowd.cheer(x, z, .75, 9); if (mine || byMe) { this.shake(.6); hud.freeze(byMe ? .07 : .12); }
+          if (byMe) { hud.number(this.screen(x, 2.1, z), '擊倒！', 'ko'); const c = this.combo; c.n = this.sim.time - c.t < 6 ? c.n + 1 : 1; c.t = this.sim.time; if (c.n > 1 && u.hero !== 'stool') { hud.combo(c.n); sound.play('combo', { p: 1 + Math.min(4, c.n - 2) * .12 }); } else sound.play('kill'); if (u.hero !== 'stool') sound.play('clap', { v: c.n > 1 ? 1 : .55 }); } hud.feed(e.by >= 0 ? U[e.by] : null, u); if (mine) hud.dead(e.by >= 0 ? U[e.by] : null); if (this.sim.safe && !mine) hud.left(u, e.by >= 0 ? U[e.by] : null); hud.score(); break; }
         case 'respawn': v.snap(); this.fx.ring(wx(u.x), wz(u.y), tint(u.team), .2, 1.7, .5); if (mine) { hud.alive(); sound.play('respawn'); } break;
         case 'smash': this.world.breakCrate(e.i); this.fx.burst(wx(e.x), wz(e.y), ['#f6b92b', '#f2803a', '#f4ead2', '#3f8f5a'], 14, { v: 4, up: 4.5, s: 1.3, life: .8 }); snd('smash', e.x, e.y); if (loud(e.x, e.y) > .4) this.shake(.18); break;
         case 'land': this.fx.ring(wx(e.x), wz(e.y), e.kind === 'heal' ? '#fff0a8' : '#fff6dc', .3, e.r * 1.1, .35); if (e.kind !== 'heal') this.fx.burst(wx(e.x), wz(e.y), BIT_COLOR[e.kind], e.kind === 'pot' ? 16 : 9, { v: 3.6, up: 3.8 }); snd(e.kind === 'heal' ? 'heal' : 'land', e.x, e.y, e.kind === 'pot' ? 1 : .75); if (e.kind === 'pot' && loud(e.x, e.y) > .4) this.shake(.3); break;
@@ -130,18 +132,18 @@ class Stage {
         case 'dashEnd': this.fx.ring(wx(e.x), wz(e.y), '#fff6dc', .3, 1.5, .3); break;
         case 'token': if (e.fresh) { this.world.machineHop = 1; snd('pop', W / 2, H / 2, .9); } break;
         case 'pick': this.fx.burst(wx(e.x), wz(e.y), this.sim.safe ? ['#e0302b', '#ff8a5a'] : ['#ffcf33', '#fff3b8'], 5, { v: 1.6, up: 3, s: .7, life: .4 }); if (mine && this.sim.safe) { sound.play('chili'); hud.number(this.screen(v.x, 2, v.z), '變強了！', 'ko'); } else if (mine) sound.play('coin', { p: 1 + Math.min(9, u.tokens - 1) * .055 }); else snd('coin', e.x, e.y, .35); hud.score(); break;
-        case 'count': hud.count(e.team, true); sound.play(e.team < 0 ? 'cancel' : e.team === me.team ? 'gong' : 'alarm'); sound.tempo(e.team >= 0 ? 1.18 : 1); break;
+        case 'count': if (e.team >= 0) this.world.crowd.cheer(0, 0, .5, 99, .8); hud.count(e.team, true); sound.play(e.team < 0 ? 'cancel' : e.team === me.team ? 'gong' : 'alarm'); sound.tempo(e.team >= 0 ? 1.18 : 1); break;
         case 'tick': hud.count(e.team, false, e.n); sound.play(e.n <= 5 ? 'tock' : 'tick', { v: e.n <= 5 ? 1 : .55 }); break;
         case 'kick': v.m.kick = e.power ? 1.8 : 1.2; v.m.squash = .14; this.fx.ring(v.x, v.z, e.power ? '#ffd23f' : '#fff6dc', .2, e.power ? 1.9 : 1, .3); snd(e.power ? 'super' : 'kick', u.x, u.y); if (e.power) { snd('kick', u.x, u.y); if (mine) this.shake(.4); } break;
         case 'grab': this.fx.ring(v.x, v.z, tint(u.team), .3, 1.1, .3); if (mine) { sound.play('pop'); hud.gotBall(); } break;
         case 'bump': this.ballView.squash = Math.min(.3, e.v * .03); snd('bump', e.x, e.y, Math.min(1, e.v / 9)); break;
         case 'goal': {
           const x = wx(clamp(e.x, POT.x - 2, POT.x + 2)), z = wz(e.team ? H - .4 : .4); this.fx.burst(x, z, ['#e0a03a', '#edb95a', '#fff4e2', '#8fd06a'], 34, { v: 4.2, up: 8.5, s: 1.35, life: 1.1, y: .3 });
-          for (const [r, d] of [[1.4, .4], [2.4, .6], [3.4, .8]]) this.fx.ring(x, z, '#ffe6a6', .3, r, d); this.shake(.8); sound.play('splash'); sound.play(e.team === me.team ? 'cheer' : 'aww'); for (const w of V) w.m.cheer = w.u.team === e.team ? 1 : 0; hud.goal(e, u); break; }
+          for (const [r, d] of [[1.4, .4], [2.4, .6], [3.4, .8]]) this.fx.ring(x, z, '#ffe6a6', .3, r, d); this.shake(.8); sound.play('splash'); sound.play(e.team === me.team ? 'cheer' : 'aww'); this.world.crowd.cheer(x, z, 1, 99, 2.2); for (const w of V) w.m.cheer = w.u.team === e.team ? 1 : 0; hud.goal(e, u); break; }
         case 'kickoff': for (const w of V) { w.m.cheer = 0; w.snap(); } hud.alive(); break;
         case 'whistle': sound.play('whistle'); hud.kickoff(); break;
         case 'overtime': hud.toast(this.sim.ball ? '加時！先進球的贏' : '加時！先領先的贏', 'warn'); sound.play('gong'); break;
-        case 'over': for (const w of V) w.m.cheer = w.u.team === e.team ? 1 : 0; break;
+        case 'over': this.world.crowd.cheer(this.focus.x, this.focus.z, 1, 99, 5); for (const w of V) w.m.cheer = w.u.team === e.team ? 1 : 0; break;
       }
     }
   }
@@ -149,9 +151,9 @@ class Stage {
 
 class HeroView {
   constructor(st, u, me) {
-    this.st = st; this.u = u; this.me = me; this.m = new HeroModel(u.hero, u.team ? 1 : 0, u.flavor); this.puff = 0; this.m.root.rotation.x = -.17; st.scene.add(this.m.root);
+    this.st = st; this.u = u; this.me = me; this.m = new HeroModel(u.hero, u.team ? 1 : 0, u.flavor); this.puff = 0; this.k = st.sim.mod.size; this.m.root.scale.setScalar(this.k); this.m.root.rotation.x = -.17; st.scene.add(this.m.root);
     const mk = (g, c, o) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false })); m.renderOrder = 1; st.scene.add(m); return m; };
-    this.ring = mk(HeroView.rg ||= new THREE.RingGeometry(.52, .66, 32).rotateX(-Math.PI / 2), tint(u.team), .95); this.base = mk(st.fx.flatGeo, tint(u.team), .28); this.base.scale.set(.54, 1, .54);
+    this.ring = mk(HeroView.rg ||= new THREE.RingGeometry(.52, .66, 32).rotateX(-Math.PI / 2), tint(u.team), .95); this.base = mk(st.fx.flatGeo, tint(u.team), .28); this.base.scale.set(.54 * this.k, 1, .54 * this.k); this.ring.scale.setScalar(this.k);
     if (me) { if (!HeroView.ag) { const s = new THREE.Shape(); s.moveTo(0, 1.02); s.lineTo(-.17, .75); s.lineTo(.17, .75); HeroView.ag = new THREE.ShapeGeometry(s).rotateX(Math.PI / 2); } this.arrow = mk(HeroView.ag, '#ffffff', .95); this.arrow.material.side = THREE.DoubleSide; }
     this.wedges = me ? [0, 1, 2].map(() => { const w = mk(HeroView.wg ||= new THREE.RingGeometry(1.02, 1.24, 12, 1, -.42, .84).rotateX(-Math.PI / 2), '#ff3a2a', 0); w.userData.life = 0; return w; }) : []; this.wedge = 0;
     this.glow = mk(HeroView.gg ||= new THREE.RingGeometry(.66, .8, 32).rotateX(-Math.PI / 2), '#ffe14a', 0);
@@ -181,9 +183,9 @@ class HeroView {
     if (sp > .5 && (this.dustT -= dt) < 0) { this.dustT = .16; st.fx.dust(this.x, this.z); }
     for (const o of [this.ring, this.base, this.glow, ...this.wedges]) o.position.set(this.x, .028, this.z);
     if (this.arrow) { this.arrow.position.set(this.x, .032, this.z); this.arrow.rotation.y = this.angle; }
-    this.glow.material.opacity = u.super >= 1 && (this.me || u.team === my) ? .55 + Math.sin(st.fx.t * 6) * .35 : 0; this.bubble.position.set(this.x, .75 + air, this.z); this.puff = Math.max(0, this.puff - dt * 5);
-    if (this.bubble.visible) { const soft = u.armor > 0; this.bubble.material.color.set(soft ? '#ffb9d6' : '#c9f4ff'); this.bubble.material.opacity = soft ? .34 + this.puff * .3 : .3; this.bubble.scale.setScalar(1 + this.puff * .12); }
-    const [sx, sy] = st.screen(this.x, ({ tang: 2.05, cotton: 2.02, stool: 1.55 }[u.hero] || 1.78) + air, this.z); this.tag.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px)${st.tagK}`;
+    this.glow.material.opacity = u.super >= 1 && (this.me || u.team === my) ? .55 + Math.sin(st.fx.t * 6) * .35 : 0; this.bubble.position.set(this.x, .75 * this.k + air, this.z); this.puff = Math.max(0, this.puff - dt * 5);
+    if (this.bubble.visible) { const soft = u.armor > 0; this.bubble.material.color.set(soft ? '#ffb9d6' : '#c9f4ff'); this.bubble.material.opacity = soft ? .34 + this.puff * .3 : .3; this.bubble.scale.setScalar(this.k * (1 + this.puff * .12)); }
+    const [sx, sy] = st.screen(this.x, ({ tang: 2.05, cotton: 2.02, stool: 1.55 }[u.hero] || 1.78) * this.k + air, this.z); this.tag.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px)${st.tagK}`;
     const hp = Math.max(0, u.hp / u.max), arm = Math.min(1, u.armor / u.max); if (arm !== L.arm) { L.arm = arm; this.el.arm.style.transform = `scaleX(${arm.toFixed(3)})`; } if (hp !== L.hp || u.hp !== L.raw) { L.raw = u.hp; L.hp = hp; this.el.hp.style.transform = `scaleX(${hp.toFixed(3)})`; if (this.me) this.el.name.textContent = Math.max(0, Math.round(u.hp)); this.tag.classList.toggle('low', hp < .34); }
     if (u.tokens !== L.tok) { L.tok = u.tokens; this.el.tok.hidden = !u.tokens; this.el.tok.textContent = u.tokens; }
     if (this.me) this.el.am.forEach((a, i) => { const q = clamp(u.ammo - i, 0, 1), w = q >= 1 ? 1 : Math.floor(q * 20) / 20; if (a._w !== w) { a._w = w; a.style.transform = `scaleX(${w})`; a.className = w >= 1 ? 'full' : ''; } });
