@@ -151,7 +151,10 @@ Object.assign(Sim.prototype, {
   aiKick(u, dt) {
     const a = u.ai, lv = a.lv; a.hold = (a.hold || 0) + dt; if ((a.kickT = (a.kickT || 0) - dt) > 0 || u.cool > .02 || a.hold < .15 + lv.react) return; a.kickT = .1;
     const power = u.super >= 1 && a.sup > lv.hold; let near = 99, crowd = 0; for (const f of this.units) if (f.team !== u.team && f.alive && this.sees(u.team, f)) { const d = hyp(f.x - u.x, f.y - u.y); near = Math.min(near, d); if (d < 3.4) crowd++; }
-    const off = () => (this.rnd() + this.rnd() - 1) * lv.err * .9, low = u.hp < u.max * .3, s = this.bestShot(u, false);
+    const off = () => (this.rnd() + this.rnd() - 1) * lv.err * .9, low = u.hp < u.max * .3, s = this.bestShot(u, false), o = this.heed(u), boss = o && o.kind === 'come' ? this.units[o.by] : null;
+    if (boss && boss.alive) {      // 玩家喊「傳給我」
+      const d = hyp(boss.x - u.x, boss.y - u.y), t = d / 9, x = boss.x + boss.vx * t, y = boss.y + boss.vy * t; if (d > 1.6 && d < 8 && this.lane(u, x, y) > .25 && this.kick(u, Math.atan2(y - u.y, x - u.x) + off() * .6, hyp(x - u.x, y - u.y) + 1, false)) { o.until = 0; return; }
+    }
     if (s.q > .05 && s.d < 6.8 && (s.q > .5 + s.d * .13 || s.d < 2.6 || (crowd > 1 && s.q > .4))) return this.kick(u, s.ang + off(), BALL.reach, false);
     if (power) { const p = this.bestShot(u, true); if (p.q > .05 && p.d < 11.3 && p.d > 2 && this.kick(u, p.ang + off(), 99, true)) { u.super = 0; a.sup = 0; return; } }
     if (near < 3 && (low || crowd > 1) || a.hold > 4) { const p = this.bestPass(u, low ? .1 : .7); if (p) return this.kick(u, p.ang + off(), p.dist, false); }

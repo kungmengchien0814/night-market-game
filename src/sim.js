@@ -123,7 +123,7 @@ class Sim {
       };
     });
     this.ball = this.spots = this.safe = null;
-    if (this.mode === 'ball') this.setupBall(); else if (this.mode === 'zone') this.setupZone(); else if (this.mode === 'solo') this.setupSolo();
+    if (this.mode === 'ball') this.setupBall(); else if (this.mode === 'zone') this.setupZone(); else if (this.mode === 'solo') this.setupSolo(); this.truck = this.order = null; if (map.road) this.setupTruck();
   }
 
   bulk(h) { return (BULK[this.mode] || {})[h.atk.kind] || (this.mode === 'solo' ? 1.35 : 1); }
@@ -131,7 +131,7 @@ class Sim {
   // 蒸籠全開：在空地上多冒幾團蒸氣，上下對稱，避開出生點、代幣機、湯鍋和圈圈
   addSteam(n) {
     const seats = this.map.starts.length ? this.map.starts : this.map.seats || this.rule.seats, m = this.mode, near = (x, y, L, r) => L.some(([a, b]) => hyp(x - a, y - b) < r);
-    const ok = (x, y) => x >= 0 && x < W && y >= H / 2 - .5 && y < H && this.grid[y * W + x] === T.FLOOR && !near(x + .5, y + .5, seats, m === 'solo' ? 1.4 : 2) && !(m === 'token' || m === 'ball' ? near(x + .5, y + .5, [[W / 2, H / 2]], 2.6) : near(x + .5, y + .5, (this.map.spots || []).map(s => [s[0], s[1]]), 3)) && !(m === 'ball' && near(x + .5, y + .5, [[W / 2, H]], 3.4));
+    const ok = (x, y) => x >= 0 && x < W && y >= H / 2 - .5 && y < H && this.grid[y * W + x] === T.FLOOR && !(this.map.road && Math.abs(y + .5 - this.map.road) < 1.2) && !near(x + .5, y + .5, seats, m === 'solo' ? 1.4 : 2) && !(m === 'token' || m === 'ball' ? near(x + .5, y + .5, [[W / 2, H / 2]], 2.6) : near(x + .5, y + .5, (this.map.spots || []).map(s => [s[0], s[1]]), 3)) && !(m === 'ball' && near(x + .5, y + .5, [[W / 2, H]], 3.4));
     for (let i = 0, tries = 0; i < n && tries < 200; tries++) {
       const x = this.rnd() * W | 0, y = (H / 2 | 0) + (this.rnd() * (H / 2 + .5) | 0); if (!ok(x, y)) continue; i++;
       for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (ok(x + a, y + b)) { const j = (y + b) * W + x + a; this.grid[j] = this.grid[W * H - 1 - j] = T.STEAM; }
@@ -163,6 +163,7 @@ class Sim {
   step(dt, input) {
     for (const u of this.units) { u.px = u.x; u.py = u.y; }
     if (this.phase !== 'play') { this.moveShots(dt); return; }
+    if (this.truck) this.tickTruck(dt); if (this.phase !== 'play') return;
     if (this.ball && this.pauseForGoal(dt)) return;
     this.time += dt;
     if (this.mode === 'token' && (this.nextToken -= dt) <= 0) {
@@ -325,6 +326,7 @@ class Sim {
         }
         else { dead = true; why = 'wall'; }
       }
+      if (!dead && this.onTruck(s.x, s.y)) { dead = true; why = 'wall'; }
       if (!dead && s.smash) for (const [ox, oy] of [[.45, 0], [-.45, 0], [0, .45], [0, -.45]]) if (this.at(s.x + ox, s.y + oy) === T.CRATE) this.smash(s.x + ox | 0, s.y + oy | 0);
       if (!dead && this.phase === 'play') for (const f of this.units) {
         if (f.team === s.team || !f.alive || f.leap || (s.hit && s.hit.has(f.id))) continue;
@@ -394,18 +396,18 @@ class Sim {
     u.hp -= dmg; u.calm = 0; u.reveal = Math.max(u.reveal, .9);
     if (by) { by.stats.dmg += real; if (by.alive) this.charge(by, real / by.h.need * (isSuper ? .35 : 1)); by.calm = Math.min(by.calm, 1.5); }
     this.events.push({ t: 'hit', u: u.id, by: by ? by.id : -1, dmg, kind, x: u.x, y: u.y });
-    if (u.hp <= 0) this.knockOut(u, by);
+    if (u.hp <= 0) this.knockOut(u, by, kind);
   }
   heal(u, n, by) {
     n = Math.min(Math.round(n), u.max - u.hp); if (n <= 0) return;
     u.hp += n; if (by) by.stats.heal += n;
     this.events.push({ t: 'heal', u: u.id, n, x: u.x, y: u.y });
   }
-  knockOut(u, by) {
+  knockOut(u, by, kind) {
     if (this.holds(u)) this.dropBall(u, this.rnd() * TAU, 2.5);
     u.alive = false; u.hp = 0; u.respawn = this.rule.respawn + (this.ball && this.overtime ? 2.5 : 0); u.dash = u.leap = u.push = u.burst = null; u.armor = 0; u.stats.down++;
     if (by) by.stats.ko++;
-    this.events.push({ t: 'ko', u: u.id, by: by ? by.id : -1, x: u.x, y: u.y, tokens: u.tokens });
+    this.events.push({ t: 'ko', u: u.id, by: by ? by.id : -1, kind, x: u.x, y: u.y, tokens: u.tokens });
     if (this.safe) { u.place = this.units.filter(f => f.alive).length + 1; for (let i = Math.max(1, Math.min(6, u.tokens)); i > 0; i--) this.dropToken(u.x, u.y, .35, 1.3, false); return; }
     for (; u.tokens > 0; u.tokens--) this.dropToken(u.x, u.y, .35, 1.3, false);
   }

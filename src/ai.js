@@ -17,12 +17,13 @@ Object.assign(Sim.prototype, {
       const m = f.field; m.fill(0); if (!f.alive) continue; const R = f.h.range + 1, p = (.5 + .5 * f.hp / f.max) * this.power(f), lob = f.h.atk.kind === 'tofu';
       box(f.x, f.y, R, (i, d, x, y) => { m[i] = p * (1 - d / R * .6) * (lob || this.clearShot(f.x, f.y, x + .5, y + .5) ? 1 : .2); });
     }
-    const soon = this.safe && this.safeAt(this.time + 4);
+    const soon = this.safe && this.safeAt(this.time + 4), k = this.truck, road = k && (k.on || k.soon);
     for (let team = 0; team < this.teams; team++) {
       const m = this.threat[team]; m.fill(0);
       for (const f of this.units) if (f.team !== team && f.alive && this.sees(team, f)) { const q = f.field; for (let i = 0; i < m.length; i++) m[i] += q[i]; }
       for (const z of this.zones) if (z.team !== team && z.dmg) box(z.x, z.y, z.r, i => { m[i] += 2.5; });
       if (soon) for (let i = 0; i < m.length; i++) if (!this.inSafe(tx(i), ty(i), soon)) m[i] += 3;
+      if (road) for (let i = 0; i < m.length; i++) if (Math.abs(ty(i) - k.y) < 1.6 && (!k.on || (tx(i) - k.x) * k.dir > -2)) m[i] += 3.5;      // 垃圾車要來的那條馬路
     }
   },
 
@@ -68,18 +69,19 @@ Object.assign(Sim.prototype, {
   think(u) {
     const a = u.ai, foes = [], pals = [];
     for (const f of this.units) if (f.alive && f !== u) { if (f.team === u.team) pals.push(f); else if (this.sees(u.team, f)) foes.push(f); }
-    const hp = u.hp / u.max; let near = 99, power = hp;
+    const hp = u.hp / u.max, o = this.heed(u), cue = o ? o.kind : ''; let near = 99, power = hp;
     for (const f of foes) { const d = hyp(f.x - u.x, f.y - u.y); near = Math.min(near, d); if (d < 6.5) power -= .9 * f.hp / f.max; }
     for (const p of pals) if (hyp(p.x - u.x, p.y - u.y) < 5.5) power += .7 * p.hp / p.max;
     a.power = power;
-    if (hp < .34) a.flee = true; else if (hp > .75 || near > 11) a.flee = false;
+    if (hp < (cue === 'push' ? .2 : .34)) a.flee = true; else if (hp > .75 || near > 11) a.flee = false;
     const lead = this.count.team === u.team, lose = this.count.team === 1 - u.team;
 
     const thr = this.threat[u.team];
     this.flood(u, thr, this.fear(u) * .45 * (1 + (this.safe ? 0 : u.tokens * .1)) * (a.flee ? 1.8 : 1));
     const D = this.dist;
     let best = null;
-    const offer = (goal, s, i, x, y, foe) => { if (i >= 0 && D[i] < 1e8 && (!best || s > best.s)) best = { goal, s, i, x, y, foe }; };
+    const offer = (goal, s, i, x, y, foe) => { if (cue === 'push') s += this.ball ? { guard: -.6, ball: .5, support: .3 }[goal] || 0 : goal === 'hunt' ? .8 : 0; if (i >= 0 && D[i] < 1e8 && (!best || s > best.s)) best = { goal, s, i, x, y, foe }; };
+    if (cue && !a.flee) this.follow(u, o, offer, foes, thr);
 
     if (this.ball) this.ballGoals(u, offer, foes, pals, power, thr);
     else if (this.spots) this.zoneGoals(u, offer, foes, pals, power, thr);
@@ -124,7 +126,7 @@ Object.assign(Sim.prototype, {
   },
 
   // 搶地盤時膽子要大一點，不然脆皮角色都不敢進圈
-  fear(u) { return u.h.ai.fear * (this.spots && !u.ai.flee ? .55 : 1); },
+  fear(u) { return u.h.ai.fear * (this.spots && !u.ai.flee ? .55 : 1) * (this.heed(u)?.kind === 'push' ? .5 : 1); },
   safeTile(u, thr, foes) {
     let bi = -1, bs = -1e9; const own = this.safe ? 0 : u.team ? -1 : 1;
     for (let i = 0; i < W * H; i++) {
@@ -140,11 +142,11 @@ Object.assign(Sim.prototype, {
     // 領先時站在帶最多代幣的隊友前面，否則守在代幣機附近
     let ax = W / 2, ay = H / 2, keep = near ?? u.h.ai.mid; const own = this.safe ? 0 : u.team ? -1 : 1; if (spot) { ax = spot.x; ay = spot.y; }
     if (lead) { let c = null; for (const p of pals) if (p.tokens && (!c || p.tokens > c.tokens)) c = p; if (c) { ax = c.x; ay = c.y - own * 2.5; keep = 1; } }
-    let bi = -1, bs = -1e9;
+    let bi = -1, bs = -1e9; const fear = this.fear(u);
     for (let i = 0; i < W * H; i++) {
       if (this.dist[i] > 60) continue;
       const x = tx(i), y = ty(i), d = hyp(x - ax, y - ay); if (d > keep + (near === undefined || this.safe ? 3 : .75)) continue;      // 占圈圈時不能站太外面
-      let s = -Math.abs(d - keep) * .32 - thr[i] * .35 * this.fear(u) - this.dist[i] * .03 + own * (y - ay) * .05;
+      let s = -Math.abs(d - keep) * .32 - thr[i] * .35 * fear - this.dist[i] * .03 + own * (y - ay) * .05;
       if (!lead && !this.clearShot(x, y, ax, ay + own * 1.2)) s -= .35;
       for (const p of pals) { const q = hyp(p.x - x, p.y - y); if (q < 2.6) s -= (2.6 - q) * .28; }
       s += ((i * 7919 + u.id * 104729 + (this.time / 4 | 0) * 31) % 97) / 97 * .22 + (i === u.ai.spot ? .15 : 0);      // 每四秒換一下位置，不要呆站
@@ -171,13 +173,13 @@ Object.assign(Sim.prototype, {
       const dx = f.x - u.x, dy = f.y - u.y, d = hyp(dx, dy) || 1;
       if (d < u.h.range + 2) {
         let keep = u.h.ai.keep;
-        if (u.h.range > 3) { if (u.ammo < 1) keep += 1.6; if (a.power < -.4) keep += 1; }
+        if (this.heed(u)?.kind === 'push') keep *= .75; else if (u.h.range > 3) { if (u.ammo < 1) keep += 1.6; if (a.power < -.4) keep += 1; }
         const e = clamp((d - keep) / 1.2, -1, 1); cx = dx / d * e; cy = dy / d * e;
         if ((a.strafeT -= .05) <= 0) { a.strafeT = .4 + this.rnd() * .9; if (this.rnd() < .6) a.strafe *= -1; }
         sx = -dy / d * a.strafe; sy = dx / d * a.strafe;
         if (a.goal === 'safe' || a.goal === 'ring') { wp = 1.15; ws = .3; }
         else if (a.goal === 'token' || a.goal === 'ball') { ws = .3; wc = .1; }
-        else if (a.goal === 'dribble') ws = .2;
+        else if (a.goal === 'dribble') ws = .2; else if (a.goal === 'come') { wc = .2; ws = .25; }
         else if (a.goal === 'guard' || a.goal === 'support') { wp = .8; wc = .35; ws = .4; }
         else if (a.goal === 'spot') { const hug = u.h.range > 5 && d < (u.h.range > 8 ? 3 : 2.2); a.kite = hug; wp = hug ? .35 : 1; wc = hug ? 1 : .22; ws = gl ? .3 : .55; }
         else if (u.h.range < 3) { wp = .5; wc = 1.1; ws = .2; }
@@ -189,6 +191,7 @@ Object.assign(Sim.prototype, {
     const free = (x, y) => canWalk(this.at(x - r, y - r)) && canWalk(this.at(x + r, y - r)) && canWalk(this.at(x - r, y + r)) && canWalk(this.at(x + r, y + r));
     const spot = a.goal === 'spot' && !a.kite ? this.spots.find(q => hyp(q.x - u.x, q.y - u.y) < q.r) : null;      // 站在圈裡就別閃出去
     const danger = lv.dodge ? this.shots.filter(s => s.team !== u.team && s.age > lv.react * .4 && hyp(s.x - u.x, s.y - u.y) < 5) : [];
+    const road = this.roadFear(u), ky = road && this.truck.y, fear = this.fear(u);
     let bs = -1e9, bx = 0, by = 0;
     for (let i = 0; i < 18; i++) {
       let vx = 0, vy = 0;
@@ -201,8 +204,9 @@ Object.assign(Sim.prototype, {
       for (const z of this.zones) if (z.team !== u.team && z.dmg) { const d = hyp(u.x + vx * .8 - z.x, u.y + vy * .8 - z.y); if (d < z.r + .2) s -= 1.2 * (1.25 - d / (z.r + .2)); }
       if (spot && hyp(u.x + vx * .7 - spot.x, u.y + vy * .7 - spot.y) > spot.r) s -= .9;
       if (this.safe && !this.inSafe(u.x + vx, u.y + vy)) s -= 1.2;
+      if (road) { const q = Math.abs(u.y + vy * sp * .45 - ky); if (q < 1.75) s -= road * 2.4 * (1.25 - q / 1.75); }
       if (a.goal === 'dribble') for (const q of this.units) if (q.team !== u.team && q.alive && this.sees(u.team, q)) { const d = hyp(u.x + vx * .9 - q.x, u.y + vy * .9 - q.y); if (d < 2) s -= (2 - d) * .4; }      // 帶球繞開對手
-      const ix = u.x + vx * 1.2, iy = u.y + vy * 1.2; if (ix > 0 && iy > 0 && ix < W && iy < H) s -= thr[tileOf(ix, iy)] * this.fear(u) * .1 * (a.goal === 'safe' ? 2 : 1);
+      const ix = u.x + vx * 1.2, iy = u.y + vy * 1.2; if (ix > 0 && iy > 0 && ix < W && iy < H) s -= thr[tileOf(ix, iy)] * fear * .1 * (a.goal === 'safe' ? 2 : 1);
       if (s > bs) { bs = s; bx = vx; by = vy; }
     }
     a.dx = bx; a.dy = by;
@@ -229,7 +233,7 @@ Object.assign(Sim.prototype, {
     if (!best && lob && this.spots && u.ammo > 1.9) { const s = this.spots.find(q => q.own === 1 - u.team && hyp(q.x - u.x, q.y - u.y) < h.range + .6); if (s) { const x = s.x + (this.rnd() - .5) * s.r * 1.3 - u.x, y = s.y + (this.rnd() - .5) * s.r * 1.3 - u.y; this.attack(u, Math.atan2(y, x), hyp(x, y)); a.fire = lv.gap * 2; } return; }
     if (!best || bs < -2.5) return;
     // 剩一發、又遠、又打不死，就先留著
-    if (u.ammo < 2 && h.range > 3 && bd > h.range * .72 && best.hp > h.atk.dmg * 1.5 && this.rnd() < .7) { a.fire = .25; return; }
+    if (u.ammo < 2 && h.range > 3 && bd > h.range * .72 && best.hp > h.atk.dmg * 1.5 && this.rnd() < .7 && this.heed(u)?.kind !== 'push') { a.fire = .25; return; }
     // 霰彈太遠打不痛，靠近一點再開火
     if (u.hero === 'boba' && bd > 4.6 && best.hp > 700 && u.ammo < 2.9) { a.fire = .15; return; }
     const [ang, dist] = this.aimAt(u, best, h.atk, lob);

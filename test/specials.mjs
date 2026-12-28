@@ -1,6 +1,6 @@
 // 今日特餐：八種規則 × 四種模式，看局長、擊倒數、兩隊是不是公平、數字有沒有壞掉
 import fs from 'node:fs';
-const src = ['maps.js','sim.js','ai.js','ball.js','modes.js','daily.js'].map(f => fs.readFileSync(new URL('../src/'+f, import.meta.url),'utf8')).join('\n');
+const src = ['maps.js','sim.js','ai.js','ball.js','modes.js','truck.js','daily.js'].map(f => fs.readFileSync(new URL('../src/'+f, import.meta.url),'utf8')).join('\n');
 const G = new Function(src + '\nreturn {SPECIALS,dailyOf,dayOf,Sim,HERO_IDS,HEROES,MODES,MODE_IDS,MAPS,mapById,makeRandom,T};')();
 const {SPECIALS,dailyOf,dayOf,Sim,HERO_IDS,MODE_IDS,MAPS,makeRandom,T}=G, N=+process.argv[2]||3; let bad=0; const ok=(b,s)=>{ if(!b){bad++;console.log('FAIL',s);} };
 const today=dayOf(); console.log('接下來十天：'); for(let i=0;i<10;i++){ const d=dailyOf(today+i); console.log(' ',new Date((today+i)*864e5).toISOString().slice(5,10),d.name,'／',G.MODES[d.mode].name,'／',G.mapById(d.map).name,'／',d.text); }

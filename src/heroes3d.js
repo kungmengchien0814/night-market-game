@@ -139,7 +139,7 @@ class HeroModel {
     this.eyes = part(G.eyes, null); this.eyes.castShadow = false; this.eyes.position.set(...G.eyeAt);
     this.tilt.add(this.body, this.eyes, this.left, this.right); this.spin.add(this.footL, this.footR);
     this.wide = { sausage: .56, tofu: .58, qball: .57, corn: .5, cotton: .5 }[id] || .52; this.handY = { tang: .62, cotton: .5, corn: .55 }[id] || .5;
-    this.walk = 0; this.kick = 0; this.squash = 0; this.blink = 2 + Math.random() * 3; this.flash = 0; this.lean = 0; this.punch = [0, 0]; this.cheer = 0;
+    this.walk = 0; this.kick = 0; this.squash = 0; this.blink = 2 + Math.random() * 3; this.flash = 0; this.lean = 0; this.punch = [0, 0]; this.cheer = 0; this.sad = 0; this.off = 0;
     this.pose(0, 0);
   }
   // 口味多了，捏好的模型會越存越多：超過 36 個時，把現在沒用到的丟掉
@@ -157,17 +157,17 @@ class HeroModel {
     this.kick = Math.max(0, this.kick - dt * 6); this.squash *= Math.exp(-9 * dt); this.flash = Math.max(0, this.flash - dt * 9);
     this.punch[0] = Math.max(0, this.punch[0] - dt * 9); this.punch[1] = Math.max(0, this.punch[1] - dt * 9);
     const w = this.walk, sw = Math.sin(w), t = performance.now() / 1000, idle = Math.sin(t * 2.6 + this.wide * 40) * .012, run = Math.min(1, speed * 1.3);
-    const hop = this.cheer ? Math.abs(Math.sin(t * 7)) * .32 : 0;
+    const hop = this.cheer ? Math.abs(Math.sin(t * 7 + this.off)) * .32 : 0;
     this.footL.position.set(-.18, Math.max(0, sw) * .16 * run + hop, sw * .2 * run); this.footR.position.set(.18, Math.max(0, -sw) * .16 * run + hop, -sw * .2 * run);
     const q = this.squash; this.tilt.position.y = Math.abs(Math.cos(w)) * .07 * run + idle + hop;
     this.tilt.scale.set(1 + q * .5, 1 - q, 1 + q * .5);
-    this.lean += (run * .16 - this.kick * .3 - this.lean) * (1 - Math.exp(-14 * dt));
+    this.lean += (run * .16 + this.sad * .3 - this.kick * .3 - this.lean) * (1 - Math.exp(-14 * dt));
     this.tilt.rotation.set(this.lean, 0, Math.sin(w) * .05 * run);
-    const up = this.cheer ? .55 : 0;
+    const up = this.cheer ? .55 : this.sad * -.12; if (this.sad) this.tilt.rotation.z = Math.sin(t * 1.1 + this.off) * .05;
     this.left.position.set(-this.wide, this.handY + up + Math.cos(w) * .03 * run, .12 - sw * .2 * run + this.punch[0] * .75);
     this.right.position.set(this.wide, this.handY + up + Math.cos(w) * .03 * run, .16 + sw * .1 * run + this.kick * .18 + this.punch[1] * .75);
     if ((this.blink -= dt) < 0) this.blink = 2 + Math.random() * 3.5;
-    this.eyes.scale.y = this.blink < .12 || this.flash > .4 ? .15 : 1;
+    this.eyes.scale.y = this.blink < .12 || this.flash > .4 ? .15 : 1 - this.sad * .55;
     this.mat.emissive.setScalar(this.flash * .65);
   }
 }

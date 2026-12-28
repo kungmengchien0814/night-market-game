@@ -56,6 +56,7 @@
     <div class="stick" id="stickL"><i></i></div>
     <div class="stick" id="stickR"><i><svg viewBox="0 0 30 30" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="15" cy="15" r="8"/><path d="M15 2v7M15 21v7M2 15h7M21 15h7"/></svg><svg class="foot" viewBox="0 0 30 30"><circle cx="18.5" cy="11.5" r="8" fill="#d2a78d" stroke="#1c2230" stroke-width="2.6"/><path d="M3 26l6-6M3 18l4-4M11 27l4-4" stroke="#1c2230" stroke-width="2.8" stroke-linecap="round"/></svg></i></div>
     <div class="stick" id="stickS"><i><svg viewBox="0 0 30 30" fill="#1c2230"><path d="M17 2 6 17h7l-2 11 13-17h-8z"/></svg></i></div>
+    <div id="call" hidden><button id="callB" aria-label="喊話" aria-expanded="false" aria-controls="calls"><svg viewBox="0 0 24 24" stroke="#1c2230" stroke-width="2.2" stroke-linejoin="round"><path d="M3 9.5 8 9l8-5.5v17L8 15l-5-.5z" fill="#ffd23f"/><path d="M6 15l1.2 5h3L9 15.4" fill="#ffd23f"/><path d="M19 8.5c1.6 1.8 1.6 5.2 0 7M21.4 5.8c3 3.4 3 9 0 12.4" fill="none" stroke="#fff6e0" stroke-linecap="round"/></svg></button><div id="calls"><button data-k="come"><i>1</i><b>跟我來</b></button><button data-k="push"><i>2</i><b>進攻</b></button><button data-k="back"><i>3</i><b>撤退</b></button><button data-k="hi"><i>4</i><b>讚</b></button></div></div>
     <div id="tips"><span class="l">拖曳移動</span><span class="r">點一下自動瞄準，拖曳可以自己瞄</span><span class="k">WASD 移動，左鍵攻擊，空白鍵放大招</span><span class="g">左搖桿移動，右搖桿瞄準，RT 攻擊，LT 大招</span></div>
   </div>
 
@@ -113,17 +114,19 @@
   <div class="mask" id="howBox" hidden><div class="sheet" role="dialog" aria-label="怎麼玩">
     <h2>怎麼玩</h2><button class="shut" data-shut aria-label="關閉"><svg viewBox="0 0 20 20"><path d="M4 4l12 12M16 4 4 16"/></svg></button>
     <ol>
-      <li>打中敵人會累積大招，集滿就按黃色按鈕放出來。</li>
-      <li>躲進白色蒸氣，敵人就看不到你；一出手就會曝光。</li>
-      <li>三秒沒打架會自動回血，血少了先躲一下。</li>
-      <li>塑膠籃擋得住子彈，有些大招撞得破；餐車打不破。</li>
-      <li>每局打完會蓋集點卡，集到 5、12、20 點解鎖新口味，強度一樣。</li>
-      <li>排位賽自動抽模式和地圖，段位越高電腦越強，中途離開算輸。</li>
-      <li>今日特餐每天換一種特別規則，當天第一次贏多蓋 3 點。</li>
+      <li>打中敵人集大招，集滿就按黃色按鈕。</li>
+      <li>躲進蒸氣敵人就看不到，一出手會曝光。</li>
+      <li>三秒沒打架會自動回血，血少先躲。</li>
+      <li>塑膠籃擋子彈，有些大招撞得破。</li>
+      <li>聽到《給愛麗絲》快閃，垃圾車會撞人。</li>
+      <li>按喇叭叫隊友跟上、進攻、撤退或傳球。</li>
+      <li>打完蓋集點卡，5、12、20 點解鎖口味。</li>
+      <li>排位賽段位越高越難，中途離開算輸。</li>
+      <li>今日特餐每天換，當天首勝多蓋 3 點。</li>
     </ol>
     <p class="by-touch"><b>操作</b>：左邊拖曳移動。右邊點一下自動瞄準，拖曳再放開可以自己瞄，拖回中心就取消。</p>
-    <p class="by-mouse"><b>操作</b>：WASD 移動，滑鼠左鍵攻擊，空白鍵或右鍵放大招，P 暫停。</p>
-    <p><b>手把</b>：左搖桿移動，右搖桿瞄準，RT 攻擊，LT 放大招，選單也能選。</p>
+    <p class="by-mouse"><b>操作</b>：WASD 移動，滑鼠左鍵攻擊，空白鍵或右鍵放大招，1 到 4 喊話，P 暫停。</p>
+    <p><b>手把</b>：左搖桿移動，右搖桿瞄準，RT 攻擊，LT 放大招，十字鍵喊話，選單也能選。</p>
     <p id="pin" hidden><b>想全螢幕玩</b>：在瀏覽器按「分享」→「加入主畫面」，沒網路也能玩。iPhone 和 iPad 的紀錄會和瀏覽器分開存，用帳本的「把紀錄搬到別台」帶過去。</p>
     <button class="go" id="howOk">知道了</button>
   </div></div>
@@ -154,13 +157,22 @@
     <div class="two"><button id="redo">重新開始</button><button id="quit">回點菜單</button></div>
   </div></div>
 
+  <!-- 頒獎台：點一下就跳過 -->
+  <div id="stand" hidden><h2></h2><p></p></div>
+
   <div id="over" class="sheet" hidden><div class="paper" role="dialog" aria-label="結果">
     <h2 id="overT"></h2><p id="overS"></p><p id="news" hidden></p>
     <div class="rank" id="rankUp" hidden></div>
     <table id="bill"></table>
     <div id="card"></div>
     <button class="go" id="again">再來一局</button>
-    <div class="two"><button id="home" style="grid-column:1/-1">換角色</button></div>
+    <div class="two"><button id="share">分享<span>戰績</span></button><button id="home"><span>回點</span>菜單</button></div>
+  </div></div>
+
+  <div class="mask" id="shareBox" hidden><div class="sheet" role="dialog" aria-label="分享戰績">
+    <h2>分享戰績</h2><button class="shut" data-shut aria-label="關閉"><svg viewBox="0 0 20 20"><path d="M4 4l12 12M16 4 4 16"/></svg></button>
+    <img id="shot" alt="這一局的戰績圖">
+    <div id="shotGo"><button class="go" id="send">分享這張圖</button><a class="go" id="save" download="夜市搶攤戰績.png">存成圖片</a><p>長按圖片也可以存起來。掃右下角的條碼就能玩。</p></div>
   </div></div>
   <div id="curtain" hidden aria-hidden="true"></div>
 </div>

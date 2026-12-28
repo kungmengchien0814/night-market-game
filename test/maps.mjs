@@ -1,4 +1,4 @@
-// 檢查每張地圖：每列一樣長、左右旋轉對稱、出生點沒被擋住、每個空地都走得到
+// 檢查每張地圖：每列一樣長、左右旋轉對稱、出生點沒被擋住、每個空地都走得到、馬路上沒有東西
 import { G } from './load.mjs';
 const { ALL_MAPS, MODES, T, TILE_OF, makeGrid, canWalk } = G;
 let bad = 0;
@@ -10,6 +10,7 @@ for (const m of ALL_MAPS) {
   for (const p of starts) if (!canWalk(g[at(p)]) || g[at(p)] === T.STEAM) err.push(`出生點被擋住 ${p}`);
   const seen = new Set([at(starts[0])]), todo = [...seen];
   while (todo.length) { const i = todo.pop(), x = i % W, y = i / W | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = x + dx, b = y + dy, j = b * W + a; if (a >= 0 && b >= 0 && a < W && b < H && canWalk(g[j]) && !seen.has(j)) { seen.add(j); todo.push(j); } } }
+  if (m.road) for (const y of [m.road - 1, m.road, H - m.road - 1, H - m.road]) for (let x = 0; x < W; x++) if (g[y * W + x] !== T.FLOOR) err.push(`馬路上有東西：第 ${y + 1} 列第 ${x + 1} 格`);
   const walk = g.filter(canWalk).length; if (seen.size !== walk) err.push(`有 ${walk - seen.size} 格走不到`);
   console.log(`${m.id} ${MODES[m.mode].name}・${m.name}（${W}×${H}）`, err.length ? '✗ ' + err.join('；') : '✓'); bad += err.length;
 }

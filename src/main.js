@@ -30,6 +30,7 @@ const MAP_INK = { [T.CRATE]: '#f59a2c', [T.CART]: '#e4ecee', [T.TABLE]: '#fbf3e0
 function drawMap(c, map, S = 4) {
   const w = map.rows[0].length, h = map.rows.length * 2 - 1, g = c.getContext('2d'), at = (x, y) => TILE_OF[y >= map.rows.length - 1 ? map.rows[y - map.rows.length + 1][x] : map.rows[map.rows.length - 1 - y][w - 1 - x]]; c.width = w * S; c.height = h * S; const [a, b] = MAP_BASE[map.floor];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { g.fillStyle = (x + y) % 2 ? a : b; g.fillRect(x * S, y * S, S, S); }
+  for (const y of map.road ? [map.road, h - map.road] : []) { g.fillStyle = '#3a456b'; g.fillRect(0, (y - 1) * S, c.width, S * 2); g.fillStyle = '#ffd23f'; for (let x = .5; x < w; x += 2) g.fillRect(x * S, (y - .14) * S, S, S * .28); }
   if (map.mode !== 'solo') for (const [y, t] of [[h - 2, 0], [0, 1]]) { g.globalAlpha = .75; g.fillStyle = TEAM_COLOR[t]; g.fillRect(4 * S, y * S, (w - 8) * S, 2 * S); g.globalAlpha = 1; }
   for (const [x, y, r] of map.spots || []) { g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(x * S, y * S, r * S, 0, TAU); g.fill(); g.fillStyle = '#fff3d6'; g.beginPath(); g.arc(x * S, y * S, (r - .5) * S, 0, TAU); g.fill(); }
   if (map.mode === 'ball') for (const t of [0, 1]) { g.fillStyle = '#1c2230'; g.beginPath(); g.ellipse(POT.x * S, t ? 0 : h * S, (POT.rx + .4) * S, (POT.ry + .4) * S, 0, 0, TAU); g.fill(); g.fillStyle = TEAM_COLOR[t]; g.beginPath(); g.ellipse(POT.x * S, t ? 0 : h * S, POT.rx * S, POT.ry * S, 0, 0, TAU); g.fill(); }
@@ -94,6 +95,7 @@ const hud = {
     if (sim.time < this._mt) return; this._mt = sim.time + .15; const g = c.getContext('2d'), s = sim.safe, S = 4, X = W * S, Y = H * S; g.drawImage(this.base, 0, 0);
     g.fillStyle = '#8a4a22'; for (const i of sim.boxes.keys()) g.fillRect(i % W * S - 1, (i / W | 0) * S - 1, 6, 6); g.fillStyle = '#e0302b'; for (const i of sim.boxes.keys()) g.fillRect(i % W * S + 1, (i / W | 0) * S + 1, 2, 2);
     if (sim.time > 14) { const n = sim.safeAt(sim.time + 12); g.fillStyle = '#2a1f2bb8'; g.fillRect(0, 0, X, s.t * S); g.fillRect(0, s.b * S, X, Y); g.fillRect(0, s.t * S, s.l * S, (s.b - s.t) * S); g.fillRect(s.r * S, s.t * S, X, (s.b - s.t) * S); g.strokeStyle = '#fff6e0'; g.lineWidth = 2; g.strokeRect(n.l * S, n.t * S, (n.r - n.l) * S, (n.b - n.t) * S); }
+    const q = sim.truck; if (q && (q.on || q.soon && sim.time % .5 < .3)) { const x = q.on ? q.x : q.dir > 0 ? 1.5 : W - 1.5; g.fillStyle = '#1c2230'; g.fillRect((x - 2.2) * S, (q.y - 1.4) * S, 4.4 * S, 2.8 * S); g.fillStyle = '#ffc62e'; g.fillRect((x - 1.8) * S, (q.y - 1) * S, 3.6 * S, 2 * S); }
     g.fillStyle = '#1c2230'; g.beginPath(); g.arc(me.x * S, me.y * S, 6.5, 0, TAU); g.fill(); g.fillStyle = '#7dff6a'; g.beginPath(); g.arc(me.x * S, me.y * S, 4.5, 0, TAU); g.fill();
   },
   // 重要的東西在畫面外就用箭頭指出來：貢丸、圈圈、安全的地方、帶最多代幣的敵人
@@ -109,11 +111,11 @@ const hud = {
     const e = 34 + (this.edge || 0), px = clamp(x, e, w - e), py = clamp(y, top, bot), a = Math.atan2(y - py || (y - h / 2) * .02, x - px || (x - w / 2) * .02); el.style.transform = `translate(${px}px,${py}px)`; el.firstElementChild.style.transform = `rotate(${a}rad)`; el.lastElementChild.textContent = kind ? '' : f.tokens;
   },
   // 倒下時放在下方，順便教怎麼對付那個角色
-  dead(by) { if (!sim.rule.respawn) return; const d = $('dead'); d.hidden = false; this._rt = me.respawn; d.querySelector('span').textContent = by ? `被${by.h.name}打倒了` : '被打倒了'; d.querySelector('small').textContent = by ? COUNTER[by.hero] || '' : ''; },
+  dead(by, kind) { if (!sim.rule.respawn) return; const d = $('dead'); d.hidden = false; this._rt = me.respawn; d.querySelector('span').textContent = by ? `被${by.h.name}打倒了` : kind === 'truck' ? '被垃圾車撞倒了' : '被打倒了'; d.querySelector('small').textContent = by ? COUNTER[by.hero] || '' : kind === 'truck' ? '聽到音樂就快離開馬路' : ''; },
   wait() { const d = $('dead'); d.querySelector('b').textContent = Math.max(1, Math.ceil(me.respawn)); d.querySelector('i').style.setProperty('--q', clamp(me.respawn / (this._rt || 1), 0, 1).toFixed(2)); },
   // 誰打倒誰：角落留最近幾條，幾秒後淡掉
-  feed(by, u) {
-    const box = $('feed'), p = document.createElement('p'), t = f => f.team ? 1 : 0, face = f => `<i class="t${t(f)}"><img src="${Faces.get(f.hero, t(f), f.flavor)}" alt=""></i>`; if (by === me || u === me) p.className = 'me'; p.innerHTML = (by ? face(by) : '<em>油煙</em>') + '<svg viewBox="0 0 12 14"><path d="M1 1l10 6-10 6z"/></svg>' + face(u);
+  feed(by, u, kind) {
+    const box = $('feed'), p = document.createElement('p'), t = f => f.team ? 1 : 0, face = f => `<i class="t${t(f)}"><img src="${Faces.get(f.hero, t(f), f.flavor)}" alt=""></i>`; if (by === me || u === me) p.className = 'me'; p.innerHTML = (by ? face(by) : `<em>${kind === 'truck' ? '垃圾車' : '油煙'}</em>`) + '<svg viewBox="0 0 12 14"><path d="M1 1l10 6-10 6z"/></svg>' + face(u);
     box.append(p); while (box.children.length > (document.body.classList.contains('big') ? 4 : 3)) box.firstChild.remove(); p.animate([{ opacity: 0, transform: 'scale(1.35)' }, { opacity: 1, transform: 'scale(1)', offset: .05 }, { opacity: 1, transform: 'scale(1)', offset: .9 }, { opacity: 0, transform: 'scale(.95)' }], { duration: 5200, fill: 'forwards' }).onfinish = () => p.remove();
   },
 
@@ -141,17 +143,17 @@ const nextMatch = () => tab === 'rank' ? rank.next : tab === 'daily' ? dailyMatc
 function launch() { if (curtain.on) return; sound.unlock(); sound.play('ui'); for (const id in BOXES) $(id).hidden = true; const cfg = nextMatch(), map = mapById(cfg.map), day = cfg.special; curtain(day ? day.name : MODES[cfg.mode].name, day ? `${MODES[cfg.mode].name}・${map.name}` : `${tab === 'rank' ? '排位賽・' : ''}${map.name}`, () => startMatch(cfg)); }
 function startMatch(cfg = nextMatch()) {
   ranked = tab === 'rank'; special = cfg.special || null; tally = null; lastMap = cfg.map; if (ranked) rank.live = true; remember({ hero, level, tab, rank, games: (memo.games || 0) + 1 });
-  const foe = ranked ? foeSkill(rank.p) : level, pal = ranked ? allySkill(rank.p) : 'normal', map = mapById(cfg.map), twin = special?.hero, mine = twin || hero;      // 同一鍋：全場都換成當天的角色
+  const foe = ranked ? foeSkill(rank.p) : level, pal = ranked ? allySkill(rank.p) : level === 'hard' ? skill(1.5) : 'normal', map = mapById(cfg.map), twin = special?.hero, mine = twin || hero;      // 同一鍋：全場都換成當天的角色
   enter(new Sim({ map, mod: special?.mod, seed: Date.now() % 1e9, roster: lineup(mine, cfg, wearOf(mine)).map(r => ({ ...r, hero: twin || r.hero, level: r.human ? undefined : r.team ? foe : pal })) }));
 }
 // 進場：正式對戰和試吃共用
 function enter(next) {
   sim = next; drill = sim.mode === 'drill'; me = sim.units[0]; stage.start(sim, me); input.reset(); input.used = {}; mode = 'intro'; intro = drill ? .01 : 2.6; acc = stop = 0; paused = false; stamped = null;
   for (const m in MODES) document.body.classList.toggle('m-' + m, m === sim.mode);
-  for (const id of ['menu', 'over', 'pauseBox', ...Object.keys(BOXES), 'dead', 'count', 'arrow', 'low']) $(id).hidden = true; $('hud').hidden = $('tags').hidden = false; $('mini').hidden = !sim.safe; $('coach').hidden = !drill; $('hud').dataset.hint = ''; hud._d = false;
+  for (const id of ['menu', 'over', 'stand', 'pauseBox', ...Object.keys(BOXES), 'dead', 'count', 'arrow', 'low']) $(id).hidden = true; $('hud').hidden = $('tags').hidden = false; $('mini').hidden = !sim.safe; $('coach').hidden = !drill; call.start(); $('hud').dataset.hint = ''; hud._d = false;
   const [a, b] = sim.safe ? ['還剩', '辣椒'] : ['我方', '敵方']; $('s0').querySelector('small').textContent = a; $('s1').querySelector('small').textContent = b;
   for (const t of [0, 1]) $('s' + t)._n = -1; hud._c = hud._s = hud._h = null; hud.kickIcon(); hud.superBar(); if (!drill) { hud.score(); hud.clock(); } if (sim.safe) hud.mini(); $('tips').className = drill ? '' : 'show';
-  $('feed').textContent = ''; for (const id of ['toast', 'combo']) $(id).getAnimations().forEach(a => a.cancel()); $('clock').className = ''; if (drill) special = null; hud.ribbon(); $('hud').classList.toggle('intro', !drill); if (!drill) lineUp(); else $('vs').hidden = true;
+  $('feed').textContent = ''; for (const id of ['toast', 'combo']) $(id).getAnimations().forEach(a => a.cancel()); sound.truck(false); $('clock').className = ''; if (drill) special = null; hud.ribbon(); $('hud').classList.toggle('intro', !drill); if (!drill) lineUp(); else $('vs').hidden = true;
   sound.startMusic(sim.mode); $('big').textContent = '';
 }
 // 開場介紹兩隊。大頭照趁布簾還遮著的時候先拍好，打到一半才不會頓一下
@@ -161,6 +163,27 @@ function lineUp() {
   [...box.children].forEach((d, i) => { d.getAnimations().forEach(a => a.cancel()); d.animate([{ transform: `translateX(${i ? '-' : ''}104%)` }, { transform: 'none' }], { duration: calm ? 1 : 420, delay: calm ? 0 : 260 + i * 90, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'both' }); });
 }
 function dismiss() { $('hud').classList.remove('intro'); [...$('vs').children].forEach((d, i) => { d.animate([{ transform: 'none' }, { transform: `translateX(${i ? '' : '-'}104%)` }], { duration: calm ? 1 : 240, easing: 'cubic-bezier(.6,0,.9,.5)', fill: 'both' }).onfinish = () => { if (mode !== 'intro') $('vs').hidden = true; }; }); }
+
+// ---- 喊話 ----
+// 點一下喇叭會打開四個選項；也可以按住滑過去，放開就喊。鍵盤是 1 到 4，手把是十字鍵
+const call = {
+  wait: 0, shut: 0, id: null,
+  start() { $('call').hidden = drill || !!sim.safe; this.wait = this.used = 0; this.open(false); for (const b of $('calls').children) b.lastChild.textContent = callText(b.dataset.k, sim.ball)[0]; this.icons(); },
+  icons() { const p = this.dev = input.dev, L = p === 'pad' ? '←↑↓→' : '1234'; [...$('calls').children].forEach((b, i) => { b.firstChild.textContent = L[i]; }); },
+  open(on) { $('call').classList.toggle('open', on); $('callB').setAttribute('aria-expanded', on); this.shut = on ? 4 : 0; this.over(null); },
+  over(b) { for (const x of $('calls').children) x.classList.toggle('on', x === b); },
+  at: e => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('#calls button'),
+  send(kind) { if (mode !== 'play' || paused || $('call').hidden) return; if (this.wait > 0 || !sim.call(me, kind)) { sound.play('empty'); return; } this.used = 1; this.wait = 2.5; if (!memo.callTip) remember({ callTip: 1 }); this.open(false); $('call').classList.add('wait'); },
+  tick(dt) {
+    if ($('call').hidden) return; if (this.dev !== input.dev) this.icons(); if (this.shut > 0 && this.id === null && (this.shut -= dt) <= 0) this.open(false); if (this.wait > 0 && (this.wait -= dt) <= 0) $('call').classList.remove('wait');
+    if (!memo.callTip && sim.time > 26 && me.alive && !(sim.count.team >= 0)) { remember({ callTip: 1 }); hud.toast(input.say(`按${input.flip ? '右' : '左'}邊的喇叭，可以叫隊友配合`, '按 1 到 4，可以叫隊友配合', '按十字鍵，可以叫隊友配合'), 'warn', 3000); pop($('callB'), 1.5, 500); }
+  }
+};
+input.onCall = n => call.send(CALLS[n][0]);
+$('callB').addEventListener('pointerdown', e => { e.preventDefault(); sound.unlock(); if ($('call').classList.contains('open')) return call.open(false); call.open(true); call.id = e.pointerId; sound.play('ui'); });
+addEventListener('pointermove', e => { if (e.pointerId === call.id) call.over(call.at(e)); });
+for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (e.pointerId !== call.id) return; call.id = null; const b = k === 'pointerup' && call.at(e); if (b) call.send(b.dataset.k); else call.over(null); });
+$('calls').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b) { e.preventDefault(); sound.unlock(); call.send(b.dataset.k); } });
 
 // ---- 試吃：找幾張練習凳來打，第一次玩會一步一步帶 ----
 const LESSONS = [
@@ -192,7 +215,7 @@ function swap(id) {
 const greet = () => document.body.classList.toggle('fresh', !memo.taught && (memo.games || 0) < 2);      // 還沒玩過幾局：選單上提醒可以先試吃
 function toMenu() {
   greet();
-  mode = 'menu'; paused = drill = false; sim = me = null; input.on = false; input.reset(); stage.clear(); sound.startMusic('menu'); $('hud').hidden = $('tags').hidden = $('over').hidden = $('pauseBox').hidden = true; $('menu').hidden = false; showHero(hero, true); showTab(tab, true); layout(); warmFaces();
+  mode = 'menu'; paused = drill = false; sim = me = null; input.on = false; input.reset(); stage.clear(); sound.truck(false); sound.startMusic('menu'); $('hud').hidden = $('tags').hidden = $('over').hidden = $('stand').hidden = $('shareBox').hidden = $('pauseBox').hidden = true; $('menu').hidden = false; showHero(hero, true); showTab(tab, true); layout(); warmFaces();
 }
 const goMenu = () => { sound.play('ui'); curtain('夜市搶攤', '', toMenu); };
 function setPause(p) {
@@ -208,25 +231,53 @@ function quit() {
 const pts = u => u.stats.goal * 2600 + u.stats.ko * 900 + u.stats.dmg * .12 + (sim.safe ? 0 : u.stats.token * 260) + u.stats.spot * 130 + u.stats.heal * .15 - u.stats.down * 250;
 const bestOf = L => L.reduce((a, b) => pts(b) > pts(a) ? b : a);
 function finish(e) {
-  mode = 'ending'; ending = 2.1; input.on = false; input.reset(); $('count').hidden = $('dead').hidden = $('arrow').hidden = true; $('clock').className = ''; sound.stopMusic();
+  mode = 'ending'; ending = 1.6; input.on = false; input.reset(); $('count').hidden = $('dead').hidden = $('arrow').hidden = $('call').hidden = true; $('clock').className = ''; sound.stopMusic(); sound.truck(false);
   const solo = !!sim.safe, win = solo ? sim.place <= 4 : e.team === 0, draw = !solo && e.team < 0;
   if (solo) big(sim.place === 1 ? '撐到最後！' : `第 ${sim.place} 名`, win ? 'win' : 'lose'); else big(draw ? '平手！' : win ? '大賣啦！' : '收攤了…', win ? 'win' : 'lose');
   sound.play(win ? 'win' : 'lose'); if (win) { sound.play('clap'); remember({ wins: (memo.wins || 0) + 1 }); for (const u of sim.units) if (u.team === 0 && u.alive) stage.fx.burst(wx(u.x), wz(u.y), ['#ffd23f', '#fff3d6', '#ff7a4a', '#2e9dff'], 16, { v: 3.5, up: 8, s: 1.2, life: 1.5, y: 1.2 }); }
   const best = solo ? sim.place === 1 : !draw && bestOf(sim.units.filter(u => u.team === 0)) === me, id = me.hero, gift = special && win && memo.daily !== special.day ? DAILY_GIFT : 0, had = stampsOf(id), got = Math.min(CARD - had, stampsFor({ win, best }) + gift); if (gift) remember({ daily: special.day }); cards[id] = had + got; stamped = { had, got, gift, news: writeBook(book, sim, me, win, draw) }; remember({ cards, book });
   $('low').hidden = true; if (ranked) { tally = applyRank(rank, solo ? { solo, place: sim.place } : { win, draw, mvp: bestOf(sim.units.filter(u => u.team === 0)) === me }); rollNext(rank); remember({ rank }); }
 }
+// 打完的結果：贏了沒、標題寫什麼
+const ended = () => { const solo = !!sim.safe, win = solo ? sim.place <= 4 : sim.winner === 0, draw = !solo && sim.winner < 0; return { solo, win, draw, title: solo ? sim.place === 1 ? '撐到最後！' : `第 ${sim.place} 名` : draw ? '平手' : win ? '大賣啦！' : '收攤了…' }; };
+// 先看頒獎台：自己這隊站上塑膠籃，最佳的站中間；最後一攤撐到最後就是前三名，不然只有自己
+function showStand() {
+  const { solo, win, draw, title } = ended(), U = sim.units, first = solo && sim.place === 1, team = solo ? first ? [...U].sort((a, b) => a.place - b.place).slice(0, 3) : [me] : U.filter(u => u.team === 0), top = first ? team[0] : bestOf(team), rest = team.filter(u => u !== top), tall = win ? first ? [3, 4, 2] : [2, 4, 2] : [1, 2, 1];
+  mode = 'stand'; ending = calm ? 1.4 : 2.7; $('hud').hidden = $('tags').hidden = true; const b = $('stand'); b.hidden = false; b.className = win ? 'win' : draw ? '' : 'lose'; b.firstElementChild.textContent = title;
+  b.lastElementChild.textContent = first ? '前三名出爐' : solo ? win ? '撐到前四名，不錯喔' : '下次再撐久一點' : `今晚最佳：${top === me ? '你' : top.h.name}`;
+  const card = (u, i) => ({ hero: u.hero, team: u.team ? 1 : 0, flavor: u.flavor, name: u === me ? '你' : u.h.name, tag: first ? `第 ${i + 1} 名` : u === top && !solo ? '最佳' : '', layers: 0 }), L = team.length > 1 ? [rest[0], top, rest[1]] : [me];
+  stage.stand({ list: L.map((u, i) => ({ ...card(u, first ? team.indexOf(u) : 0), layers: L.length > 1 ? tall[i] : win ? 3 : 1 })), win, sad: !win && !draw, floor: sim.map.floor }, standRoom());
+}
+// 頒獎台在畫面上的位置：直放在標題下面，橫放在標題右邊；帳單出來之後移到帳單上面剩下的地方，不夠大就留在後面當背景
+function standRoom() {
+  const w = stage.w, h = stage.h, tall = w < h, full = tall ? { x: w / 2, y: h * .56, w, h: h * .62 } : { x: w * .7, y: h * .5, w: w * .58, h: h * .82 }; if (mode !== 'over') return full;
+  const o = $('over'), free = h - o.querySelector('.paper').offsetHeight - (parseFloat(getComputedStyle(o).paddingBottom) || 8), ok = free >= Math.max(104, h * .24); o.classList.toggle('low', ok); return ok ? { x: w / 2, y: free * .53 + 4, w, h: free * .9 } : { x: w / 2, y: h / 2, w, h: h * .8 };
+}
+stage.onLand = p => { sound.play('land', { v: .55 }); if (p.mid && stage.podium.win) { sound.play('clap'); sound.play('unlock', { v: .8 }); } };
 function showResult() {
-  mode = 'over'; const U = sim.units, solo = !!sim.safe, win = solo ? sim.place <= 4 : sim.winner === 0, draw = !solo && sim.winner < 0, sec = Math.round(sim.time);
-  $('overT').textContent = solo ? sim.place === 1 ? '撐到最後！' : `第 ${sim.place} 名` : draw ? '平手' : win ? '大賣啦！' : '收攤了…'; $('over').className = 'sheet ' + (win ? 'win' : draw ? 'draw' : 'lose') + (solo ? ' solo' : '');
+  const { solo, win, draw, title } = ended(), U = sim.units, sec = Math.round(sim.time); $('stand').hidden = true; if (!stage.onStand) showStand(), $('stand').hidden = true; mode = 'over';
+  $('overT').textContent = title; $('over').className = 'sheet ' + (win ? 'win' : draw ? 'draw' : 'lose') + (solo ? ' solo' : '');
   $('overS').textContent = solo ? `撐了 ${sec} 秒，打倒 ${me.stats.ko} 個對手` : sim.ball ? `我方 ${sim.score[0]} 比 ${sim.score[1]} 敵方，共 ${sec} 秒` : sim.spots ? `我方占 ${Math.floor(sim.hold[0])}%，敵方占 ${Math.floor(sim.hold[1])}%，共 ${sec} 秒` : { hold: win ? '我方守住了 10 枚代幣' : '敵方守住了 10 枚代幣', time: win ? '時間到，我方代幣比較多' : '時間到，敵方代幣比較多', draw: '加時也分不出勝負' }[sim.reason] + `，共 ${sec} 秒`;
   Faces.need(U.map(u => [u.hero, u.team ? 1 : 0, u.flavor]));
   // 帳單：團體戰分兩隊列，最後一攤照名次列
   const mvp = solo ? [] : [0, 1].map(t => bestOf(U.filter(u => u.team === t))), col = solo ? ['辣椒', u => u.tokens] : sim.ball ? ['進球', u => u.stats.goal] : sim.spots ? ['占點', u => Math.round(u.stats.spot) + ' 秒'] : ['代幣', u => u.stats.token];
   const who = u => `<th><img src="${Faces.get(u.hero, u.team ? 1 : 0, u.flavor)}" alt=""><span>${u === me ? '你' : u.h.name}</span>${mvp.includes(u) ? '<mark>最佳</mark>' : ''}</th>`, row = u => `<tr class="t${u.team ? 1 : 0}${u === me ? ' me' : ''}">${solo ? `<td class="no">${u.place || '在場'}</td>` : ''}${who(u)}<td>${u.stats.ko}</td>${solo ? '' : `<td>${u.stats.down}</td>`}<td>${col[1](u)}</td><td>${kilo(u.stats.dmg)}</td></tr>`;
   $('bill').innerHTML = `<tr>${solo ? '<td class="no">名次</td>' : ''}<th>品項</th><td>擊倒</td>${solo ? '' : '<td>倒下</td>'}<td>${col[0]}</td><td>傷害</td></tr>` + (solo ? [...U].sort((a, b) => a.place - b.place || pts(b) - pts(a)).map(row).join('') : [0, 1].map(t => U.filter(u => u.team === t).map(row).join('')).join('<tr class="cut"><td colspan="5"></td></tr>'));
-  $('news').hidden = !stamped.news.length; $('news').textContent = '新紀錄！' + stamped.news.join('、'); showStamps(); $('again').textContent = ranked ? `下一場：${MODES[rank.next.mode].name}` : '再來一局'; $('home').textContent = '回點菜單';
-  $('rankUp').hidden = !ranked; if (ranked) countRank(tally); $('over').hidden = false; $('hud').hidden = $('tags').hidden = true; $('over').scrollTop = 0; $('again').focus({ preventScroll: true });
+  $('news').hidden = !stamped.news.length; $('news').textContent = '新紀錄！' + stamped.news.join('、'); showStamps(); $('again').textContent = ranked ? `下一場：${MODES[rank.next.mode].name}` : '再來一局'; 
+  $('rankUp').hidden = !ranked; if (ranked) countRank(tally); $('over').hidden = false; $('hud').hidden = $('tags').hidden = true; $('over').scrollTop = 0; $('over').style.pointerEvents = 'none'; setTimeout(() => { $('over').style.pointerEvents = ''; }, 380); stage.standAt = standRoom();      // 剛跳出來的瞬間先不能按，免得連點攻擊時誤按到再來一局
+  if (!calm) $('over').firstElementChild.animate([{ transform: 'translateY(46px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.9,.3,1)' }); $('again').focus({ preventScroll: true });
 }
+// ---- 分享戰績 ----
+const HEAT = { easy: '小辣', normal: '中辣', hard: '大辣' };
+let shotFile = null;
+async function shareCard() {
+  sound.unlock(); sound.play('ui'); const { solo, win, draw, title } = ended(), s = me.stats, d = new Date(), note = ranked ? `排位賽・${rankOf(rank.p).label}・${rank.p} 分` : special ? `今日特餐・${special.name}` : HEAT[level], third = solo ? [String(me.tokens), '辣椒'] : sim.ball ? [String(s.goal), '進球'] : sim.spots ? [`${Math.round(s.spot)}秒`, '占點'] : [String(s.token), '代幣'];
+  try { await Promise.all([document.fonts.load('900 60px "Yeshi Round"', title), document.fonts.load('60px "Yeshi Sign"', '夜市搶攤')]); } catch { /* 字型沒到就用系統的字 */ }
+  const c = drawCard({ photo: stage.photo(1080, 866), title, win: win || draw, best: solo ? sim.place === 1 : !draw && bestOf(sim.units.filter(u => u.team === 0)) === me, lines: [`${me.h.name}（${me.h.food}）・${note}`, `${MODES[sim.mode].name}・${sim.map.name}・${Math.round(sim.time)} 秒`], stats: [[String(s.ko), '擊倒'], solo ? [`${sim.place}`, '名次'] : [String(s.down), '倒下'], third, [kilo(s.dmg), '傷害']], day: `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}` });
+  const blob = await new Promise(ok => c.toBlob(ok, 'image/png')), img = $('shot'); if (img.src) URL.revokeObjectURL(img.src); img.src = $('save').href = URL.createObjectURL(blob); shotFile = new File([blob], '夜市搶攤戰績.png', { type: 'image/png' });
+  let can = false; try { can = !!navigator.canShare?.({ files: [shotFile] }); } catch { /* 不支援就用存的 */ } $('send').hidden = !can; $('save').hidden = can && touchUI; $('send').textContent = '分享這張圖'; $('shareBox').hidden = false; $('shareBox').scrollTop = 0; (can ? $('send') : $('save')).focus({ preventScroll: true });
+}
+async function sendShot() { sound.play('ui'); try { await navigator.share({ files: [shotFile] }); } catch (e) { if (e.name !== 'AbortError') { $('send').hidden = true; $('save').hidden = false; } } }
 
 // ---- 排位面板 ----
 const rankBar = (p, note) => { const r = rankOf(p); return `${lantern(p)}<div><b>${r.label}<em>${p} 分</em></b><i><s style="width:${r.top ? 100 : r.into}%;background:${r.tier.color}"></s></i><small>${note}</small></div>`; };
@@ -278,7 +329,7 @@ function pickTaste(i) {
   look = i; const at = HERO_IDS.indexOf(hero), open = i < openFlavors(stampsOf(hero)); if (open) { wear[hero] = i; remember({ wear }); $('heroes').children[at].querySelector('img').src = Faces.get(hero, 0, i); if (tab === 'rank') showRank(); }
   sound.unlock(); sound.play(open ? 'pickHero' : 'empty'); stage.menu.wear(at, i); stage.menu.actors[at].squash = .3; showTaste(); $('taste').querySelectorAll('button')[i].focus({ preventScroll: true });
 }
-const warmFaces = () => (window.requestIdleCallback || (f => setTimeout(f, 700)))(() => { if (mode === 'menu') Faces.need(HERO_IDS.map(h => [h, 1, 0])); });      // 閒著的時候先把敵方的大頭照拍好
+const warmFaces = () => (window.requestIdleCallback || (f => setTimeout(f, 700)))(() => { if (mode === 'menu') { Faces.need(HERO_IDS.map(h => [h, 1, 0])); if (stage.w) stage.warm(); } });      // 閒著的時候先把敵方的大頭照拍好
 function showLevel(l, quiet) { level = l; mark('levels', l); if (!quiet) { remember({ level }); sound.unlock(); sound.play('ui'); } }
 const DICE = '<svg class="dice" viewBox="0 0 48 48"><rect x="6" y="6" width="36" height="36" rx="8" fill="#fff6e0" stroke="#1c2230" stroke-width="3"/><g fill="#d9362b"><circle cx="15.5" cy="15.5" r="3.6"/><circle cx="32.5" cy="15.5" r="3.6"/><circle cx="24" cy="24" r="3.6"/><circle cx="15.5" cy="32.5" r="3.6"/><circle cx="32.5" cy="32.5" r="3.6"/></g></svg>';
 // 自由對戰現在選的場地
@@ -297,11 +348,11 @@ function showTab(t, quiet) {
 // 選場地的視窗：上面選模式，下面選地圖
 function showMaps(m) {
   showMaps.mode = m; mark('modes', m, 'aria-selected'); $('modeRule').textContent = MODES[m].rule; const now = m === game ? spot : (memo.maps || {})[m] || 'any';
-  $('maps').innerHTML = [...MAPS[m], { id: 'any', name: '隨機' }].map(x => `<button data-id="${x.id}" aria-pressed="${x.id === now}">${x.id === 'any' ? DICE : '<canvas></canvas>'}<span>${x.name}</span></button>`).join(''); $('maps').querySelectorAll('canvas').forEach((c, i) => drawMap(c, MAPS[m][i], m === 'solo' ? 4 : 6));
+  $('maps').innerHTML = [...MAPS[m], { id: 'any', name: '隨機' }].map(x => `<button data-id="${x.id}" aria-pressed="${x.id === now}">${x.id === 'any' ? DICE : '<canvas></canvas>'}<span>${x.name}</span>${x.road ? '<em>垃圾車</em>' : ''}</button>`).join(''); $('maps').querySelectorAll('canvas').forEach((c, i) => drawMap(c, MAPS[m][i], m === 'solo' ? 4 : 6));
 }
 const openPlace = () => { sound.unlock(); sound.play('ui'); showMaps(game); $('placeBox').hidden = false; $('modes').querySelector('[aria-selected=true]').focus({ preventScroll: true }); };
 // 視窗和打開它的按鈕；關掉之後焦點要回到那顆按鈕上
-const BOXES = { setBox: 'set', bookBox: 'book', howBox: 'how', placeBox: 'place' };
+const BOXES = { setBox: 'set', bookBox: 'book', howBox: 'how', placeBox: 'place', shareBox: 'share' };
 const shut = () => { const id = Object.keys(BOXES).find(k => !$(k).hidden); if (!id) return false; $(id).hidden = true; sound.unlock(); sound.play('ui'); $(id === 'setBox' && paused ? 'set2' : BOXES[id]).focus({ preventScroll: true }); return true; };
 const openBox = (id, first) => { sound.unlock(); sound.play('ui'); $(id).hidden = false; $(id).scrollTop = 0; $(first)?.focus({ preventScroll: true }); };
 
@@ -346,16 +397,16 @@ function pasteCode() {
 // ---- 用手把選選單：十字鍵或左搖桿移動黃框，A 選、B 返回、LB 和 RB 換分頁、Start 開戰 ----
 const nav = {
   wait: 0,
-  root: () => ['setBox', 'bookBox', 'howBox', 'placeBox', 'pauseBox'].map($).find(e => !e.hidden) || [$('over'), $('menu')].find(e => !e.hidden),
+  root: () => ['shareBox', 'setBox', 'bookBox', 'howBox', 'placeBox', 'pauseBox'].map($).find(e => !e.hidden) || [$('over'), $('menu')].find(e => !e.hidden),
   go(dx, dy) {
-    const box = this.root(); if (!box) return; const L = [...box.querySelectorAll('button,input')].filter(b => !b.disabled && b.offsetParent), now = document.activeElement, mid = b => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+    const box = this.root(); if (!box) return; const L = [...box.querySelectorAll('button,input,a')].filter(b => !b.disabled && b.offsetParent), now = document.activeElement, mid = b => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
     if (!L.includes(now)) { (box.querySelector('.go:not(:disabled)') || L[0])?.focus(); return; } if (now.type === 'range' && dx) { now.value = +now.value + dx * 5; now.dispatchEvent(new Event('input')); return; }
     const [x, y] = mid(now); let best = null, bs = 1e9; for (const b of L) { const [bx, by] = mid(b), a = (bx - x) * dx + (by - y) * dy, c = Math.abs((bx - x) * dy) + Math.abs((by - y) * dx); if (b !== now && a > 5 && a + c * 2.4 < bs) { bs = a + c * 2.4; best = b; } }
     if (best) { best.focus(); sound.play('step', { v: .4 }); }
   },
   tick(dt) {
-    input.readPad(); const h = input.hit, g = input.gl; if (!input.gp) return; if (mode === 'play' && !paused) { if (h[PAD.start]) setPause(true); else if (drill && !LESSONS[coach.i] && (h[PAD.left] || h[PAD.right])) swap(HERO_IDS[(HERO_IDS.indexOf(hero) + (h[PAD.left] ? 7 : 1)) % 8]); return; }
-    if (curtain.on || mode === 'intro' || mode === 'ending') return; const any = Object.keys(h).length; if (any) sound.unlock();
+    input.readPad(); const h = input.hit, g = input.gl; if (!input.gp) return; if (mode === 'play' && !paused) { if (h[PAD.start]) setPause(true); else if (drill && !LESSONS[coach.i] && (h[PAD.left] || h[PAD.right])) swap(HERO_IDS[(HERO_IDS.indexOf(hero) + (h[PAD.left] ? 7 : 1)) % 8]); else ['left', 'up', 'down', 'right'].forEach((k, i) => { if (h[PAD[k]]) input.onCall(i); }); return; }
+    if (mode === 'stand' && Object.keys(h).length) { skipStand(); return; } if (curtain.on || mode === 'intro' || mode === 'ending' || mode === 'stand') return; const any = Object.keys(h).length; if (any) sound.unlock();
     if (h[PAD.start]) { if (paused) { shut(); setPause(false); } else if (!shut()) launch(); return; } if (h[PAD.back]) { if (!shut()) { if (paused) setPause(false); else if (mode === 'over') goMenu(); } return; }
     if (h[PAD.ok]) { const e = document.activeElement, box = this.root(); if (box && box.contains(e) && e.click) e.click(); else this.go(0, 0); return; }
     if (mode === 'menu' && this.root() === $('menu') && (h[4] || h[5])) { const T = ['free', 'rank', 'daily']; showTab(T[(T.indexOf(tab) + (h[4] ? 2 : 1)) % 3]); return; }
@@ -375,6 +426,7 @@ $('maps').onclick = e => { const b = e.target.closest('button'); if (!b) return;
 $('taste').onclick = e => { const b = e.target.closest('button'); if (b) pickTaste(+b.dataset.id); }; $('try').onclick = tryOut; $('fight').onclick = launch; $('line').onclick = e => { const b = e.target.closest('button'); if (b) swap(b.dataset.id); };
 $('place').onclick = openPlace; $('go').onclick = launch; $('again').onclick = launch; $('home').onclick = goMenu; $('pause').onclick = () => setPause(true); $('resume').onclick = () => { sound.play('ui'); setPause(false); }; $('quit').onclick = quit; $('redo').onclick = launch;
 $('how').onclick = () => openBox('howBox', 'howOk'); $('set').onclick = $('set2').onclick = () => { applySet(); openBox('setBox', 'setOk'); }; $('book').onclick = () => { showBook(); openBox('bookBox'); $('bookBox').querySelector('.shut').focus({ preventScroll: true }); };
+$('share').onclick = shareCard; $('send').onclick = sendShot; const skipStand = () => { if (mode === 'stand' && stage.podium.t > .5) showResult(); }; $('stand').onclick = skipStand; addEventListener('keydown', e => { if (mode === 'stand' && !e.repeat) { e.preventDefault(); skipStand(); } });
 $('howOk').onclick = $('setOk').onclick = shut; document.querySelectorAll('[data-shut]').forEach(b => { b.onclick = shut; }); for (const id in BOXES) $(id).addEventListener('click', e => { if (e.target === $(id)) shut(); });
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-toggle]'), o = e.target.closest('[data-set] button'); if (t) { sound.unlock(); if (t.dataset.toggle === 'sfx') sound.setSfx(!sound.sfxOn); else sound.setMusic(!sound.musicOn); keepSound(); sound.play('ui'); }
@@ -388,7 +440,7 @@ for (const k of ['pointerup', 'keydown']) addEventListener(k, () => sound.unlock
 document.addEventListener('visibilitychange', () => { if (document.hidden) { setPause(true); sound.ctx?.suspend?.(); } else { last = performance.now(); sound.ctx?.resume?.(); } });
 
 // 放在自己的網站上時：存一份在裝置裡，沒網路也能玩；還沒加到主畫面就在說明裡提醒可以加
-if (location.protocol === 'https:' && !/claude/.test(location.hostname)) {
+if (location.protocol === 'https:' && self === top) {      // 嵌在別的頁面裡就不用離線功能
   navigator.serviceWorker?.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => r.active?.postMessage(performance.getEntriesByType('resource').map(e => e.name))).catch(() => {});
   $('pin').hidden = !touchUI || navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
 }
@@ -398,7 +450,7 @@ function layout() {
   const app = $('app'), w = app.clientWidth || innerWidth, h = app.clientHeight || innerHeight, tall = w < h, low = !tall && h <= 480, roomy = Math.min(w, h) >= 600;      // 用版面真正的大小算；手機剛轉向時 innerWidth 可能還是舊的
   if (w !== stage.w || h !== stage.h) { stage.resize(w, h); if (paused && sim) stage.frame(0, 1, null); }
   stage.tagK = roomy ? ' scale(1.32)' : ''; document.body.classList.toggle('big', roomy); input.size = stickK(); hud._bar = undefined; hud.edge = Math.max(0, (parseFloat(getComputedStyle($('pause')).right) || 10) - 14);
-  if ($('menu').hidden) return;
+  if (stage.onStand) stage.standAt = standRoom(); if ($('menu').hidden) return;
   const tabs = $('tabs'), t = $('taste'), box = el => el.getBoundingClientRect(), b = box($('board')); tabs.style.left = tall || low ? '' : b.right + 12 + 'px';      // 平板橫放：分頁排在招牌右邊；手機橫放在招牌下面，位置寫在樣式表
   const slip = box($('slip')), tb = box(tabs); t.classList.remove('row'); if (tall && b.left - t.offsetWidth < 10 && tb.top - b.bottom < t.offsetHeight + 10) t.classList.add('row'); const th = t.offsetHeight, tw = t.offsetWidth;      // 放不下兩排就排成一列
   if (tall) {      // 直放：角色在招牌和分頁中間，口味放角色左邊；招牌旁邊塞得下就往上靠
@@ -428,10 +480,12 @@ function tick(now) {
     acc = Math.min(acc + q, .2); while (acc >= STEP) { sim.step(STEP, input); acc -= STEP; }
     k = acc / STEP; const ev = sim.events.splice(0); stage.handle(ev, sound, hud);
     const over = ev.find(e => e.t === 'over'); if (over) finish(over);
-    if (drill) coach.tick(ev); else { hud.score(); hud.clock(); } hud.danger(dt); hud.superBar(); hud.kickIcon(); if (sim.safe) hud.mini(); if (mode === 'play') hud.arrow(); if (!me.alive) hud.wait();
+    if (sim.truck) sound.truckAt(hyp(stage.world.truck.x + W / 2 - me.x, sim.truck.y - me.y), stage.world.truck.x + W / 2 - me.x);
+    if (drill) coach.tick(ev); else { hud.score(); hud.clock(); if (mode === 'play') call.tick(dt); } hud.danger(dt); hud.superBar(); hud.kickIcon(); if (sim.safe) hud.mini(); if (mode === 'play') hud.arrow(); if (!me.alive) hud.wait();
     if (mode === 'play') { const t = $('tips'); if (t.className && ((input.used.L && input.used.R) || sim.time > 14)) t.className = ''; }
-    if (mode === 'ending' && (ending -= dt) <= 0) showResult();
+    if (mode === 'ending' && (ending -= dt) <= 0) showStand();
   }
+  if (mode === 'stand' && (ending -= dt) <= 0) showResult();
   stage.frame(dt, k, mode === 'play' ? input.aim : null);
 }
 

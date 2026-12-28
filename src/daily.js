@@ -10,7 +10,7 @@ const SPECIALS = [
   { id: 'chewy', name: 'QQ彈牙', text: '子彈碰到牆會彈兩次', mod: { bounce: 2 }, icon: '<path d="M2.5 21.5h19" stroke-width="2.6"/><path d="M3 5.5l5.5 12L14 9l3 6.5" fill="none" stroke="#e23b2e" stroke-width="2.2" stroke-dasharray="2.2 2.6"/><circle cx="18.5" cy="7" r="4.2" fill="#ffb21c"/>' },
   { id: 'feast', name: '大招吃到飽', text: '大招集得快三倍', mod: { charge: 3 }, icon: '<circle cx="12" cy="12" r="10" fill="#ffd23f"/><path d="M13.5 4.5 6.8 13.3h4.5l-1.2 6.5 7.3-9.3h-4.7z" fill="#1c2230" stroke="none"/>' },
   { id: 'steam', name: '蒸籠全開', text: '到處都是蒸氣可以躲', mod: { steam: 7 }, icon: '<rect x="3" y="14.5" width="18" height="7" rx="1.5" fill="#d99b56"/><path d="M3 18h18" stroke-width="1.4"/><rect x="2" y="11.5" width="20" height="3.5" rx="1.5" fill="#b9773a"/><path d="M7.5 9c-2-2 1.5-3 0-5.5M12.5 9c-2-2 1.5-3 0-6.5M17.5 9c-2-2 1.5-3 0-5.5" fill="none" stroke-width="1.9"/>' },
-  { id: 'mini', name: '小份量', text: '變小了，難打中又跑得快', mod: { size: .7, speed: 1.1 }, icon: '<path d="M7.5 11.5C7.5 9 9.5 7.5 12 7.5s4.5 1.5 4.5 4z" fill="#fff6e0"/><path d="M6 11.5h12c0 3-1.8 5-3.5 5.5h-5C7.8 16.5 6 14.5 6 11.5z" fill="#e23b2e"/><path d="M1.8 3.5 5 6.7M22.2 3.5 19 6.7M1.8 21.5 5 18.3M22.2 21.5 19 18.3" stroke-width="2.2"/>' }
+  { id: 'mini', name: '小份量', text: '變小變快，更難打中', mod: { size: .7, speed: 1.1 }, icon: '<path d="M7.5 11.5C7.5 9 9.5 7.5 12 7.5s4.5 1.5 4.5 4z" fill="#fff6e0"/><path d="M6 11.5h12c0 3-1.8 5-3.5 5.5h-5C7.8 16.5 6 14.5 6 11.5z" fill="#e23b2e"/><path d="M1.8 3.5 5 6.7M22.2 3.5 19 6.7M1.8 21.5 5 18.3M22.2 21.5 19 18.3" stroke-width="2.2"/>' }
 ];
 const DAILY_GIFT = 3;                      // 每天第一次贏多蓋幾點
 // 用玩家自己那邊的日期算：過了半夜就換下一道

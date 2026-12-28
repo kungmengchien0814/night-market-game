@@ -121,6 +121,7 @@ function bulbs(list) {
   const m = new THREE.InstancedMesh(B.ball(.075, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff4cc' }), pts.length); pts.forEach((p, i) => m.setMatrixAt(i, q.makeTranslation(...p)));
   const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3)); g.add(m, new THREE.Points(gg, new THREE.PointsMaterial({ map: softDot(), size: 1.5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))); return g;
 }
+const cone = (k, x, z, s = 1) => k.add(B.box(.8, .08, .8, .04, 1), '#e8562a', { x, z, s, y: .04 * s }).add(B.tube(.07, .3, .85, 18), '#ff6d3a', { x, z, s, y: .5 * s }).add(B.tube(.165, .215, .2, 18), '#fff6e2', { x, z, y: .56 * s, s: 1.03 * s, flat: true }).add(B.tube(.1, .13, .11, 18), '#fff6e2', { x, z, y: .79 * s, s: 1.05 * s, flat: true });      // 三角錐
 const curb = (k, x, z, w, d, i) => k.add(new THREE.BoxGeometry(w, .24, d), i % 2 ? '#fff3d6' : '#d9362b', { x, y: .1, z });
 
 class World {
@@ -138,27 +139,31 @@ class World {
   // 換地圖：地板、圍一圈攤位、牆、湯鍋、圈圈、油煙
   load(map, grid) {
     this.map = map; this.floor.material.map?.dispose(); this.floor.material.map = paintFloor(map); this.floor.material.needsUpdate = true; this.floor.scale.set(W, H, 1);
-    const key = W + 'x' + H; for (const k in this.rings) this.rings[k].visible = false; (this.rings[key] ||= this.buildRing()).visible = true;
-    this.crowd.seat(map, this.stalls[key], this.tables()); this.buildWalls(grid); this.machine.visible = map.mode === 'token'; this.machine.scale.setScalar(1);
+    const key = W + 'x' + H + (map.road ? 'r' : ''); for (const k in this.rings) this.rings[k].visible = false; (this.rings[key] ||= this.buildRing(key, roads(map).map(r => wz(r[0])))).visible = true;
+    if (map.road) (this.truck ||= new TruckView(this.scene)).load(); else this.truck?.hide(); this.crowd.seat(map, this.stalls[key], this.tables(), key); this.buildWalls(grid); this.machine.visible = map.mode === 'token'; this.machine.scale.setScalar(1);
     if (map.mode === 'ball' && !this.goals) this.buildGoals(); if (this.goals) this.goals.visible = map.mode === 'ball'; if (this.midTable) this.midTable.visible = map.mode !== 'ball' && W < 20;
     for (const m of this.letters) { this.scene.remove(m); m.tex.dispose(); m.geometry.dispose(); m.material.dispose(); }
-    this.letters = map.mode === 'drill' ? [this.letter('試吃區', W / 2, 24.9, 1.55, '#fff3d6', .55)] : (map.spots || []).map(([x, y, r]) => this.letter('攤', x, y + .05, r * 1.15, '#2a2f3d', .72));
+    this.letters = map.mode === 'drill' ? [this.letter('試吃區', W / 2, 24.9, 1.55, '#fff3d6', .55)] : [...(map.spots || []).map(([x, y, r]) => this.letter('攤', x, y + .05, r * 1.15, '#2a2f3d', .72)), ...roads(map).map(([y]) => this.letter('慢', W / 2, y + .03, 1.45, '#fff3d6', .6))];
     for (const s of this.spots) { this.scene.remove(s.disc, s.ring); s.disc.material.dispose(); s.ring.material.dispose(); } this.spots = (map.spots || []).map(([x, y, r]) => { const mk = (g, o) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#fff0b0', transparent: true, opacity: o, depthWrite: false })); m.position.set(wx(x), .035, wz(y)); m.scale.set(r, 1, r); m.renderOrder = 1; this.scene.add(m); return m; }; return { disc: mk(World.dg ||= new THREE.CircleGeometry(1, 44).rotateX(-Math.PI / 2), .12), ring: mk(World.rg ||= new THREE.RingGeometry(.93, 1.02, 56).rotateX(-Math.PI / 2), .9) }; });
     for (const m of this.smoke) m.visible = false;
   }
   // 下方座位區的圓桌：[x, z, 是不是中間那桌]
   tables() { return (W < 20 ? [-6.2, -.4, 5.6] : [-10, -3.6, 3.4, 9.8]).map(x => [x, H / 2 + 2.5, x === -.4]); }
-  buildRing() {        // 分成一段一段，鏡頭沒照到的就不用畫
+  // road：馬路在哪幾個 z；攤位要讓出路口
+  buildRing(key, road) {        // 分成一段一段，鏡頭沒照到的就不用畫
     const parts = {}, part = (side, z, x = 0) => (parts[side + (side === 'T' || side === 'B' ? x < 0 ? 0 : 1 : Math.floor((z / H + .5) * 2.999))] ||= new Kit()), g = new THREE.Group(), at = [];
     let i = 0; const add = (k, x, z, ry) => { stall(k, x, z, ry, i); at.push([x, z, ry, i * 7 % 20]); i++; }, n = Math.ceil(W / 3.5), m = Math.floor((H - 2.5) / 3.65) + 1;
     for (let a = 0; a < n; a++) { const x = (a - (n - 1) / 2) * 3.5; add(part('T', 0, x), x, -H / 2 - 1.6, 0); }
-    for (let a = 0; a < m; a++) { const z = -H / 2 + 2.5 + a * 3.65; add(part('L', z), -W / 2 - 1.7, z, Math.PI / 2); add(part('R', z), W / 2 + 1.7, z, -Math.PI / 2); }
+    const cut = [...road].sort((a, b) => a - b), gate = z => road.some(r => Math.abs(z - r) < 1.1), rows = [];
+    if (cut.length) [-H / 2 + .3, ...cut.flatMap(z => [z - 1.25, z + 1.25]), H / 2 - .4].forEach((a, j, L) => { if (j % 2) return; const b = L[j + 1], c = Math.floor((b - a) / 3.15); for (let q = 0; q < c; q++) rows.push(a + (b - a) / c * (q + .5)); }); else for (let a = 0; a < m; a++) rows.push(-H / 2 + 2.5 + a * 3.65);
+    for (const z of rows) { add(part('L', z), -W / 2 - 1.7, z, Math.PI / 2); add(part('R', z), W / 2 + 1.7, z, -Math.PI / 2); }
+    for (const z of road) for (const s of [-1, 1]) { const k = part(s < 0 ? 'L' : 'R', z); k.add(new THREE.BoxGeometry(9, .02, 2), '#46527c', { x: s * (W / 2 + 4.5), z, flat: true }); for (let q = 0; q < 4; q++) k.add(new THREE.BoxGeometry(.9, .02, .14), '#fff3d6', { x: s * (W / 2 + 1.1 + q * 1.9), y: .008, z, flat: true }); for (const e of [-1.22, 1.22]) cone(k, s * (W / 2 + .62), z + e, .72); }
     for (let a = 0; a <= W; a++) { const x = a - W / 2; curb(part('T', 0, x), x, -H / 2 - .16, 1, .3, a); curb(part('B', 0, x), x, H / 2 + .16, 1, .3, a); }
-    for (let a = 0; a < H; a++) { const z = a - H / 2 + .5; curb(part('L', z), -W / 2 - .16, z, .3, 1, a); curb(part('R', z), W / 2 + .16, z, .3, 1, a); }
+    for (let a = 0; a < H; a++) { const z = a - H / 2 + .5; if (gate(z)) continue; curb(part('L', z), -W / 2 - .16, z, .3, 1, a); curb(part('R', z), W / 2 + .16, z, .3, 1, a); }
     for (const [x, z, mid] of this.tables()) if (!mid) diningSet(part('B', 0, x), x, z);
     if (W < 20 && !this.midTable) { const mid = new Kit(); diningSet(mid, -.4, H / 2 + 2.5); this.midTable = mid.mesh(toonMat(), INK_WALL); this.midTable.castShadow = false; this.scene.add(this.midTable); }
     const mat = toonMat(); for (const k of Object.values(parts)) { const q = k.mesh(mat, INK_WALL); q.castShadow = false; g.add(q); }
-    g.add(Signs.mesh(at), bulbs(at)); this.scene.add(g); this.stalls[W + 'x' + H] = at; return g;
+    g.add(Signs.mesh(at), bulbs(at)); this.scene.add(g); this.stalls[key] = at; return g;
   }
   buildGoals() {
     this.goals = new THREE.Group(); this.scene.add(this.goals);
@@ -170,7 +175,7 @@ class World {
     t.paint = () => { const g = c.getContext('2d'); g.clearRect(0, 0, c.width, S); g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${S * .92}px ${FONT_SIGN}`; L.forEach((w, i) => g.fillText(w, (i + .5) * cell, S * .52)); t.needsUpdate = true; }; t.paint();
     const m = new THREE.Mesh(new THREE.PlaneGeometry(size * c.width / S, size).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: t, transparent: true, opacity, depthWrite: false })); m.position.set(wx(x), .012, wz(y)); m.receiveShadow = true; m.tex = t; this.scene.add(m); return m;
   }
-  refreshSigns() { Signs.draw(); for (const m of [...this.goals?.children || [], ...this.letters]) m.tex?.paint(); }
+  refreshSigns() { Signs.draw(); this.truck?.tex.paint(); for (const m of [...this.goals?.children || [], ...this.letters]) m.tex?.paint(); }
 
   buildWalls(grid) {
     for (const w of Object.values(this.wall)) { this.scene.remove(w.a); w.o.dispose(); w.a.dispose(); }

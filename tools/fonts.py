@@ -26,7 +26,7 @@ def signs():
     """招牌、布簾和連續擊倒的大字用另一套字型，只留那幾句"""
     src = {f: (ROOT / 'src' / f).read_text('utf8') for f in ('world.js', 'maps.js', 'main.js', 'daily.js')}
     s = re.search(r'const SIGNS = \[(.*?)\];', src['world.js'], re.S)[1] + ''.join(re.findall(r"name: '([^']+)'(?=, (?:aim|rule|time|tag))", src['maps.js'])) + re.search(r'combo\(n\) \{(.*?)\]\[', src['main.js'], re.S)[1] + ''.join(re.findall(r"name: '([^']+)'", src['daily.js']))
-    return {c for c in s if ord(c) > 0x7e} | BASIC | set('貢丸湯攤試吃區夜市搶攤')
+    return {c for c in s if ord(c) > 0x7e} | BASIC | set('貢丸湯攤試吃區夜市搶攤垃圾車慢大賣啦收了平手撐到最後第名…！1234567890 ')
 
 def full(name):
     if len(sys.argv) > 1: return pathlib.Path(sys.argv[1]) / f'{name}.ttf'

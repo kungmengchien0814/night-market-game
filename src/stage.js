@@ -3,7 +3,7 @@
 // 16. 舞台：攝影機、角色顯示、把遊戲事件變成畫面和聲音
 // ============================================================
 const $ = id => document.getElementById(id);
-const BIT_COLOR = { pearl: ['#3b2119', '#dca877'], bigpearl: ['#3b2119', '#6d4634', '#dca877'], skewer: ['#e0302b', '#ff7a5a'], lance: ['#e0302b', '#ff7a5a', '#ffd08a'], fist: ['#fbf6ea', '#e9dcf0'], dash: ['#b63f2b', '#f1dfc2'], tofu: ['#c78336', '#f3dca6'], pot: ['#7a4a2e', '#b7cc4a'], ice: ['#e2f6ff', '#ffb21c'], gas: ['#b7cc4a'], bounce: ['#f0a030', '#ffd07a'], slam: ['#f0a030', '#a57fd8'], kernel: ['#ffd84d', '#ffe682'], cob: ['#ffd84d', '#fff8e4', '#6bb552'], pop: ['#fff8e4', '#fff0c4'], fluff: ['#ffb9d6', '#a9e0ff', '#d9c6ff'], smoke: ['#6d5f6c'] };
+const BIT_COLOR = { pearl: ['#3b2119', '#dca877'], bigpearl: ['#3b2119', '#6d4634', '#dca877'], skewer: ['#e0302b', '#ff7a5a'], lance: ['#e0302b', '#ff7a5a', '#ffd08a'], fist: ['#fbf6ea', '#e9dcf0'], dash: ['#b63f2b', '#f1dfc2'], tofu: ['#c78336', '#f3dca6'], pot: ['#7a4a2e', '#b7cc4a'], ice: ['#e2f6ff', '#ffb21c'], gas: ['#b7cc4a'], bounce: ['#f0a030', '#ffd07a'], slam: ['#f0a030', '#a57fd8'], kernel: ['#ffd84d', '#ffe682'], cob: ['#ffd84d', '#fff8e4', '#6bb552'], pop: ['#fff8e4', '#fff0c4'], fluff: ['#ffb9d6', '#a9e0ff', '#d9c6ff'], smoke: ['#6d5f6c'], truck: ['#ffc62e', '#2b3244', '#fff6e0'] };
 const tint = team => TEAM_COLOR[team ? 1 : 0];          // 自己這隊是藍色，其他人都是紅色
 const HERO_COLOR = { boba: ['#dca877', '#3b2119', '#fffaf0'], tang: ['#e0302b', '#ff6a4d', '#4fae4b'], tofu: ['#c78336', '#f3dca6', '#dfe6a0'], sausage: ['#f1dfc2', '#b63f2b', '#57b04d'], mango: ['#eefaff', '#ffb21c', '#ffd45a'], qball: ['#f0a030', '#ffd07a', '#a57fd8'], corn: ['#ffd84d', '#5aa84a', '#fff3b8'], cotton: ['#ffb9d6', '#a9e0ff', '#ffffff'], stool: ['#e23b2e', '#3f9fd8', '#f2b632'] };
 const bitsOf = u => { const f = FLAVORS[u.hero]?.[u.flavor]; return f?.to ? [f.dot, ...Object.values(f.to).slice(0, 2)] : HERO_COLOR[u.hero]; };
@@ -14,7 +14,7 @@ class Stage {
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     this.scene = new THREE.Scene(); this.scene.background = new THREE.Color('#173a40'); this.cam = new THREE.PerspectiveCamera(25, 1, 1, 260); Signs.init();
     this.menu = new MenuSet(); this.world = new World(this.scene); this.fx = new Fx(this.scene); this.guide = new AimGuide(this.scene); this.ballView = new BallView(this);
-    this.views = []; this.sim = null; this.me = null; this.trauma = 0; this.shakeOn = true; this.shakeT = 0; this.zoom = 1; this.tagK = '';
+    this.views = []; this.later = []; this.sim = null; this.me = null; this.trauma = 0; this.shakeOn = true; this.shakeT = 0; this.zoom = 1; this.tagK = '';
     this.focus = new THREE.Vector3(); this.pick = 0; this.lead = { x: 0, z: 0 }; this.level = 0; this.pace = { n: 0, sum: 0, skip: 60, trial: null, locked: false };
     const ring = this.marker = new THREE.Mesh(new THREE.RingGeometry(.84, 1, 44).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: .95, depthWrite: false })); ring.renderOrder = 2; ring.visible = false; this.scene.add(ring);
   }
@@ -52,14 +52,30 @@ class Stage {
     this.clear(); this.pace.skip = 60; this.pace.sum = this.pace.n = 0; this.combo = { n: 0, t: -9 }; this.sim = sim; this.me = me; this.world.load(sim.map, sim.grid);
     HeroModel.trim(new Set([...this.menu.actors.map((m, i) => [HERO_IDS[i], 0, m.flavor || 0]), ...sim.units.map(u => [u.hero, u.team ? 1 : 0, u.flavor || 0])].map(String))); this.views = sim.units.map(u => new HeroView(this, u, u === me)); this.focus.set(wx(me.x), 0, wz(me.y)); this.zoom = 1.5;
   }
-  clear() { this.ballView.hide(); this.mark(null); for (const v of this.views) v.remove(); this.views = []; this.fx.clear(); this.guide.hide(); this.sim = this.me = null; }
+  clear() { this.onStand = false; this.later = []; this.chat = 0; this.ballView.hide(); this.mark(null); for (const v of this.views) v.remove(); this.views = []; this.fx.clear(); this.guide.hide(); this.sim = this.me = null; }
 
   screen(x, y, z) { _p.set(x, y, z).project(this.cam); return [(_p.x + 1) / 2 * this.w, (1 - _p.y) / 2 * this.h]; }
   // 滑鼠指到地板的哪裡（遊戲座標）
   pointAt(px, py) { _p.set(px / this.w * 2 - 1, 1 - py / this.h * 2, .5).unproject(this.cam); const c = this.cam.position, k = -(c.y - .5) / (_p.y - c.y); return { x: c.x + (_p.x - c.x) * k + W / 2, y: c.z + (_p.z - c.z) * k + H / 2 }; }
   shake(t) { if (!this.shakeOn) return; this.trauma = Math.min(1, this.trauma + t); this.onShake?.(t); }
 
-  frame(dt, k, aim) { if (this.sim) this.arena(dt, k, aim); else this.street(dt); }
+  frame(dt, k, aim) { if (this.onStand) this.standing(dt); else if (this.sim) this.arena(dt, k, aim); else this.street(dt); }
+  // 頒獎台：box 是畫面上留給它的地方，會慢慢移過去；onLand 是有人跳上去的時候
+  stand(cfg, box) { (this.podium ||= new Podium(this.menu)).load(cfg); this.onStand = true; this.standBox = { ...box }; this.standAt = box; }
+  standing(dt, box = this.standBox) {
+    const p = this.podium, T0 = Math.tan(12.5 * Math.PI / 180), n = p.cast.length > 1; if (dt) { const l = p.update(dt); if (l) this.onLand?.(l); } if (box === this.standBox) for (const k in box) box[k] += (this.standAt[k] - box[k]) * (1 - Math.exp(-9 * dt));
+    const d = Math.max((n ? 4.1 : 3.4) * this.h / box.h, (n ? 4.9 : 3) * this.h / box.w) / (2 * T0), y = n ? 1.95 : 1.55; this.cam.position.set(0, y + d * .1, d + .5); this.cam.lookAt(0, y, 0); this.cam.setViewOffset(this.w, this.h, this.w / 2 - box.x, this.h / 2 - box.y, this.w, this.h); this.cam.updateMatrixWorld(); this.r.render(p.scene, this.cam);
+  }
+  // 選單閒著的時候先把頒獎台搭好、偷偷畫一次，打完那一刻才不會頓
+  warm() {
+    if (this.podium || this.onStand) return; const p = this.podium = new Podium(this.menu); p.load({ list: [0, 1, 2].map(i => ({ hero: HERO_IDS[(this.pick + i) % 8], team: 0, flavor: 0, name: '你', tag: '最佳', layers: 2 })), win: true, floor: 'terrazzo' }); p.t = 2;
+    this.r.setScissorTest(true); this.r.setScissor(0, 0, 2, 2); this.standing(.01, { x: this.w / 2, y: this.h / 2, w: this.w, h: this.h }); this.r.setScissorTest(false);
+  }
+  // 拍一張頒獎台的照片
+  photo(w, h) {
+    const { w: w0, h: h0 } = this, c = document.createElement('canvas'), p = this.podium; c.width = w; c.height = h; this.w = w; this.h = h; this.r.setPixelRatio(1); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
+    for (const a of p.cast) { a.m.root.visible = true; a.m.root.position.y = a.top; } p.t = Math.max(p.t, 2); this.standing(0, { x: w / 2, y: h * .555, w: w * .94, h: h * .72 }); c.getContext('2d').drawImage(this.r.domElement, 0, 0); this.resize(w0, h0); this.standing(0); return c;
+  }
   // 選單：把角色放在點菜單沒蓋住的地方
   street(dt) {
     const T0 = Math.tan(12.5 * Math.PI / 180), box = this.box || { x: this.w / 2, y: this.h * .3, w: this.w, h: this.h * .5 }, d = Math.max(3.1 * this.h / box.h, 2.1 * this.h / box.w) / (2 * T0); this.menu.update(dt, this.pick);
@@ -84,9 +100,9 @@ class Stage {
     this.cam.position.x += Math.sin(this.shakeT * 1.7) * q * .3; this.cam.position.z += Math.sin(this.shakeT * 2.3) * q * .25; this.cam.rotation.z += Math.sin(this.shakeT * 1.1) * q * .02; this.cam.updateMatrixWorld();
 
     if (this.marker.visible) this.marker.scale.setScalar((this.marker.userData.r || 1) * (1 + Math.sin(this.fx.t * 5) * .06));
-    for (const m of this.world.steam) m.want = 0;
+    for (const m of this.world.steam) m.want = 0; for (const e of this.later) if (sim.time >= e.at) { e.at = 1e9; e.v.say(e.txt); if (e.v.shown) this.talk?.(e.v.u); } if (this.later.length) this.later = this.later.filter(e => e.at < 1e9);
     for (const w of this.views) w.update(dt, k);
-    if (sim.ball) this.ballView.update(dt, k, sim); this.world.update(dt, this.focus, far); this.world.sync(sim); this.fx.update(dt, sim, k);
+    if (sim.ball) this.ballView.update(dt, k, sim); this.world.update(dt, this.focus, far); this.world.sync(sim); if (sim.truck) this.world.truck.update(dt, k, sim, this.focus); this.fx.update(dt, sim, k);
     if (aim && u.alive && !u.leap && sim.phase === 'play' && !(sim.restart > 0)) { this.guide.show(sim, u, v.x, v.z, aim, aim.isSuper); this.guide.mat.opacity = aim.soft ? .13 : .34; this.guide.lineMat.opacity = aim.soft ? .35 : .9; } else this.guide.hide();
     this.r.render(this.scene, this.cam);
   }
@@ -94,6 +110,7 @@ class Stage {
   // ---- 遊戲事件 → 畫面、聲音 ----
   handle(ev, sound, hud) {
     const me = this.me, U = this.sim.units, V = this.views;
+    this.talk = q => sound.play('talk', { v: q === me ? .8 : .5, p: [1, 1.12, .8, .74, 1.2, 1.06, .9, 1.34][HERO_IDS.indexOf(q.hero)] || 1 });
     const loud = (x, y) => Math.max(0, 1 - hyp(x - me.x, y - me.y) / 13) ** 1.5, pan = x => clamp((x - me.x) / 8, -.8, .8);
     for (const e of ev) {
       const u = e.u !== undefined ? U[e.u] : null, v = e.u !== undefined ? V[e.u] : null, mine = u === me;
@@ -124,7 +141,16 @@ class Stage {
         case 'ko': {
           const x = wx(e.x), z = wz(e.y); this.fx.burst(x, z, bitsOf(u), 22, { v: 4.4, up: 5.5, s: 1.25, life: .9, y: .8 }); this.fx.ring(x, z, '#fff6dc', .3, 2.2, .5); this.fx.ring(x, z, tint(u.team), .2, 1.4, .35, true, .5);
           const byMe = e.by === me.id; snd('ko', e.x, e.y, 1); this.world.crowd.cheer(x, z, .75, 9); if (mine || byMe) { this.shake(.6); hud.freeze(byMe ? .07 : .12); }
-          if (byMe) { hud.number(this.screen(x, 2.1, z), '擊倒！', 'ko'); const c = this.combo; c.n = this.sim.time - c.t < 6 ? c.n + 1 : 1; c.t = this.sim.time; if (c.n > 1 && u.hero !== 'stool') { hud.combo(c.n); sound.play('combo', { p: 1 + Math.min(4, c.n - 2) * .12 }); } else sound.play('kill'); if (u.hero !== 'stool') sound.play('clap', { v: c.n > 1 ? 1 : .55 }); } hud.feed(e.by >= 0 ? U[e.by] : null, u); if (mine) hud.dead(e.by >= 0 ? U[e.by] : null); if (this.sim.safe && !mine) hud.left(u, e.by >= 0 ? U[e.by] : null); hud.score(); break; }
+          if (byMe) { hud.number(this.screen(x, 2.1, z), '擊倒！', 'ko'); const c = this.combo; c.n = this.sim.time - c.t < 6 ? c.n + 1 : 1; c.t = this.sim.time; if (c.n > 1 && u.hero !== 'stool') { hud.combo(c.n); sound.play('combo', { p: 1 + Math.min(4, c.n - 2) * .12 }); } else sound.play('kill'); if (u.hero !== 'stool') sound.play('clap', { v: c.n > 1 ? 1 : .55 }); } hud.feed(e.by >= 0 ? U[e.by] : null, u, e.kind); if (mine) hud.dead(e.by >= 0 ? U[e.by] : null, e.kind); if (this.sim.safe && !mine) hud.left(u, e.by >= 0 ? U[e.by] : null); hud.score();
+          // 打倒人的那個嗆一句；別人的事偶爾講就好，才不會整個畫面都是字
+          const w = e.by >= 0 && u.hero !== 'stool' ? V[e.by] : null; if (w && w.shown && this.sim.time > this.chat && Math.random() < (mine || byMe ? .8 : .35)) { this.chat = this.sim.time + 2.6; this.later.push({ at: this.sim.time + .25, v: w, txt: anyOf(TALK[w.u.hero].ko) }); } break; }
+        case 'call': {
+          v.say(callText(e.kind, this.sim.ball)[1]); this.talk(u); if (e.kind === 'hi') v.glad = .9; this.chat = this.sim.time + 1.6; let d = .35;
+          for (const w of V) if (w !== v && w.u.team === u.team && w.u.alive) { const txt = replyOf(this.sim, w.u, e.kind); if (txt) { this.later.push({ at: this.sim.time + d, v: w, txt }); d += .3; } } break; }
+        case 'truckSoon': hud.toast(e.n > 1 ? '垃圾車來了！' : '垃圾車來了，快離開馬路！', 'warn', e.n > 1 ? 1500 : 2600); sound.truck(true); break;
+        case 'truck': sound.play('horn', { v: Math.max(.35, loud(me.x, e.y)) }); break;
+        case 'truckGone': sound.truck(false); break;
+        case 'crash': this.fx.burst(wx(e.x), wz(e.y), BIT_COLOR.truck, 16, { v: 4.6, up: 5, s: 1.2, life: .8, y: .8 }); this.fx.ring(wx(e.x), wz(e.y), '#fff6dc', .3, 2, .4); v.m.squash = .36; snd('crash', e.x, e.y); if (mine || loud(e.x, e.y) > .45) this.shake(mine ? .7 : .35); if (mine) hud.freeze(.08); break;
         case 'respawn': v.snap(); this.fx.ring(wx(u.x), wz(u.y), tint(u.team), .2, 1.7, .5); if (mine) { hud.alive(); sound.play('respawn'); } break;
         case 'smash': this.world.breakCrate(e.i); this.fx.burst(wx(e.x), wz(e.y), ['#f6b92b', '#f2803a', '#f4ead2', '#3f8f5a'], 14, { v: 4, up: 4.5, s: 1.3, life: .8 }); snd('smash', e.x, e.y); if (loud(e.x, e.y) > .4) this.shake(.18); break;
         case 'land': this.fx.ring(wx(e.x), wz(e.y), e.kind === 'heal' ? '#fff0a8' : '#fff6dc', .3, e.r * 1.1, .35); if (e.kind !== 'heal') this.fx.burst(wx(e.x), wz(e.y), BIT_COLOR[e.kind], e.kind === 'pot' ? 16 : 9, { v: 3.6, up: 3.8 }); snd(e.kind === 'heal' ? 'heal' : 'land', e.x, e.y, e.kind === 'pot' ? 1 : .75); if (e.kind === 'pot' && loud(e.x, e.y) > .4) this.shake(.3); break;
@@ -166,6 +192,11 @@ class HeroView {
   // 紅色弧線：剛剛是從哪個方向被打的
   hitFrom(ang) { const w = this.wedges[this.wedge++ % 3]; if (w) { w.userData.life = 1; w.rotation.y = -ang; } }
   remove() { for (const o of [this.m.root, this.ring, this.base, this.arrow, this.glow, this.bubble, ...this.wedges]) if (o) { this.st.scene.remove(o); o.material?.dispose(); } this.m.mat.dispose(); this.tag.remove(); }
+  // 頭上冒出對話泡泡
+  say(txt, ms = 1700) {
+    const el = this.bub ||= this.tag.appendChild(document.createElement('q')); el.textContent = txt; el.getAnimations().forEach(a => a.cancel()); const T = s => `translateX(-50%) scale(${s})`;
+    el.animate([{ opacity: 0, transform: T(.3) }, { opacity: 1, transform: T(1.12), offset: .07 }, { opacity: 1, transform: T(1), offset: .12 }, { opacity: 1, transform: T(1), offset: .88 }, { opacity: 0, transform: T(.8) }], { duration: ms, fill: 'forwards' }); this.m.squash = Math.max(this.m.squash, .12);
+  }
   tagShake() { this.tag.animate([{ marginLeft: '-6px' }, { marginLeft: '6px' }, { marginLeft: '0' }], 160); }
   update(dt, k) {
     const u = this.u, st = this.st, sim = st.sim, my = st.me.team;
@@ -175,6 +206,7 @@ class HeroView {
     this.bubble.visible = shown && (u.shield > 0 || u.armor > 0);
     if (u.inSteam && shown) { const s = st.world.steamOf[(u.y | 0) * W + (u.x | 0)]; if (s >= 0) st.world.steam[s].want = 1; }
     for (const w of this.wedges) { w.userData.life = Math.max(0, w.userData.life - dt * 1.15); w.visible = shown && w.userData.life > 0; w.material.opacity = Math.min(1, w.userData.life * 1.6) * .9; }
+    if (this.glad > 0) { this.glad -= dt; this.m.cheer = this.glad > 0 ? 1 : 0; }
     if (!shown) { if (!L.hide) { this.tag.style.display = 'none'; L.hide = true; } return; }
     if (L.hide) { this.tag.style.display = ''; L.hide = false; }
     this.angle += wrap(Math.PI / 2 - u.face - this.angle) * (1 - Math.exp(-(u.faceLock > 0 ? 30 : 14) * dt));

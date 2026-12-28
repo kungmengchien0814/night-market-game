@@ -11,7 +11,7 @@ class Input {
     layer.addEventListener('pointerdown', e => this.down(e), o); addEventListener('pointermove', e => this.move(e), o);
     addEventListener('pointerup', e => this.up(e), o); addEventListener('pointercancel', e => this.up(e, true), o);
     layer.addEventListener('contextmenu', e => e.preventDefault()); layer.addEventListener('touchstart', e => e.preventDefault(), o);
-    addEventListener('keydown', e => { if (!this.on || e.repeat) return; this.keys[e.code] = true; if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); if (e.code === 'Space') this.quickSuper(); this.use('mouse'); });
+    addEventListener('keydown', e => { if (!this.on || e.repeat) return; this.keys[e.code] = true; if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); if (e.code === 'Space') this.quickSuper(); const n = '1234'.indexOf(e.key); if (n >= 0 && e.key) this.onCall?.(n); this.use('mouse'); });
     addEventListener('keyup', e => { this.keys[e.code] = false; }); addEventListener('blur', () => { this.keys = {}; });
   }
   get touch() { return this.dev === 'touch'; }

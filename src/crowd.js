@@ -23,8 +23,8 @@ class Crowd {
     this.kinds = GUESTS.map(f => new Swarm(scene, f().geo(), mt, 16, { ink: INK_WALL })); this.hands = new Swarm(scene, new Kit().add(B.ball(.078, 7, 5), '#efc4a0').geo(), mt, 90, { ink: INK_WALL });
   }
   // stalls：攤位的 [x, z, 轉向]；tables：下方圓桌的 [x, z]。場地大小一樣就沿用同一批人
-  seat(map, stalls, tables) {
-    this.goals = map.mode === 'ball'; this.list = this.plans[W + 'x' + H] ||= (() => {
+  seat(map, stalls, tables, key) {
+    this.goals = map.mode === 'ball'; this.list = this.plans[key] ||= (() => {
       const R = makeRandom(W * 31 + H), L = [], add = (x, z, ry, o) => L.push({ x, z, ry, yaw: ry, kind: (L.length * 5 + (R() * 3 | 0)) % 6, f: R() * 9, s: .93 + R() * .15, y: 0, amp: 0, until: 0, ...o });
       for (const [x, z, ry] of stalls) for (const lx of [-.95, -.1, .8]) if (R() < .62) { const S = Math.sin(ry), C = Math.cos(ry), q = lx + (R() - .5) * .3, far = .98 + R() * .05; add(x + q * C + far * S, z - q * S + far * C, R() < .62 ? ry : ry + Math.PI); }      // 看熱鬧的面向場內，點餐的面向攤位
       for (const [x, z, mid] of tables) for (const a of [.4, 1.9, 3.5, 5.1]) if (R() < .72) add(x + Math.sin(a) * 1.42, z + Math.cos(a) * 1.42, a + Math.PI, { y: .43, sit: true, mid });

@@ -48,6 +48,12 @@ function paintFloor(map) {
   const g = c.getContext('2d'), cx = c.width / 2, cy = c.height / 2, cream = '#fff3d6', [grid, ga] = FLOORS[map.floor](g, S, makeRandom(5));
   g.lineCap = 'round'; g.globalAlpha = ga; g.strokeStyle = grid; g.lineWidth = 2; g.beginPath(); for (let x = 0; x <= W; x++) { g.moveTo(x * S, 0); g.lineTo(x * S, c.height); } for (let y = 0; y <= H; y++) { g.moveTo(0, y * S); g.lineTo(c.width, y * S); } g.stroke();
   const line = f => { g.beginPath(); f(); g.stroke(); };
+  // 垃圾車走的馬路：深色路面、兩側黃黑斜線、箭頭是車子開的方向
+  for (const [y, dir] of roads(map)) {
+    g.globalAlpha = .72; g.fillStyle = '#44507a'; g.fillRect(0, (y - 1) * S, c.width, 2 * S);
+    for (const e of [-1.02, .84]) { g.save(); g.beginPath(); g.rect(0, (y + e) * S, c.width, .18 * S); g.clip(); g.globalAlpha = .85; g.fillStyle = '#ffd23f'; g.fillRect(0, (y + e) * S, c.width, S); g.strokeStyle = '#2a2f3d'; g.lineWidth = S * .17; for (let x = -1; x < W + 1; x += .42) line(() => { g.moveTo(x * S, (y + e + .3) * S); g.lineTo((x + .4) * S, (y + e - .1) * S); }); g.restore(); }
+    g.globalAlpha = .42; g.strokeStyle = cream; g.lineWidth = S * .13; g.lineJoin = 'miter'; for (const q of [.17, .83]) for (const o of [-.36, .16]) { const x = W * q + o * dir; line(() => { g.moveTo((x - .2 * dir) * S, (y - .46) * S); g.lineTo((x + .24 * dir) * S, y * S); g.lineTo((x - .2 * dir) * S, (y + .46) * S); }); }
+  }
   if (map.mode === 'ball') {
     for (const [y, col] of [[H - 4.4, TEAM_COLOR[0]], [0, TEAM_COLOR[1]]]) { g.globalAlpha = .56; g.fillStyle = col; g.fillRect(3.2 * S, y * S, 10.6 * S, 4.4 * S); }
     g.globalAlpha = .82; g.strokeStyle = g.fillStyle = '#fffbea'; g.lineWidth = 7;
